@@ -60,7 +60,7 @@ struct VideoRequestLimits {
   /// @brief The lowest bitrate allowed, in kilobits per second.
   std::uint32_t minimum_bitrate_kbps{2000};
   /// @brief The highest bitrate allowed, in kilobits per second.
-  std::uint32_t maximum_bitrate_kbps{100000};
+  std::uint32_t maximum_bitrate_kbps{250000};
 };
 
 /// @brief A picture a link may ask for: height, frame rate, bitrate and codec,

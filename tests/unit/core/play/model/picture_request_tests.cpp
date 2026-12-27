@@ -72,9 +72,9 @@ TEST_F(PictureRequests, AcceptOnly30Or60Fps) {
 
 TEST_F(PictureRequests, BoundTheBitrate) {
   EXPECT_TRUE(PictureRequest::create(720, 60, 2000, VideoCodec::h264));
-  EXPECT_TRUE(PictureRequest::create(720, 60, 100000, VideoCodec::h264));
+  EXPECT_TRUE(PictureRequest::create(720, 60, 250000, VideoCodec::h264));
   EXPECT_FALSE(PictureRequest::create(720, 60, 1999, VideoCodec::h264));
-  EXPECT_FALSE(PictureRequest::create(720, 60, 100001, VideoCodec::h264));
+  EXPECT_FALSE(PictureRequest::create(720, 60, 250001, VideoCodec::h264));
 }
 
 TEST_F(PictureRequests, DeriveASixteenByNineWidthAndCompareByValue) {
@@ -129,6 +129,17 @@ TEST_F(PictureRequests, GiveAPs5WhatWasAsked) {
             picture(1080).on_console(Generation::ps5));
   EXPECT_NE(picture(1080).on_console(Generation::ps5),
             picture(1080).on_console(Generation::ps4));
+}
+
+TEST_F(PictureRequests, LowerCloudBitratesToTheCloudLimit) {
+  const auto fast = PictureRequest::create(1080, 60, 250000, VideoCodec::h265);
+  ASSERT_TRUE(fast);
+  EXPECT_EQ(fast->on_cloud(old).bitrate_kbps(), 100000u);
+  EXPECT_EQ(fast->on_cloud(ps5).bitrate_kbps(), 100000u);
+  EXPECT_EQ(fast->on_console(Generation::ps5).bitrate_kbps(), 250000u);
+  const auto usual = PictureRequest::create(1080, 60, 30000, VideoCodec::h265);
+  ASSERT_TRUE(usual);
+  EXPECT_EQ(usual->on_cloud(ps5).bitrate_kbps(), 30000u);
 }
 
 TEST_F(PictureRequests, LimitCloudHeightsByService) {

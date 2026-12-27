@@ -44,13 +44,13 @@ auto PictureRequest::on_cloud(catalog::ServiceGeneration service) const noexcept
   auto height = allowed.front();
   for (const auto candidate : allowed)
     if (candidate <= height_) height = candidate;
-  if (!ps5)
-    return Picture{height, fps_, bitrate_kbps_, media::VideoCodec::h264};
+  const auto bitrate = std::min(bitrate_kbps_, maximum_cloud_bitrate_kbps);
+  if (!ps5) return Picture{height, fps_, bitrate, media::VideoCodec::h264};
   const bool hdr = codec_ == media::VideoCodec::h265_hdr &&
                    height > maximum_sdr_cloud_height;
   return Picture{height,
                  fps_,
-                 bitrate_kbps_,
+                 bitrate,
                  hdr ? media::VideoCodec::h265_hdr : media::VideoCodec::h265,
                  measure_bandwidth_,
                  cloud_quality_};

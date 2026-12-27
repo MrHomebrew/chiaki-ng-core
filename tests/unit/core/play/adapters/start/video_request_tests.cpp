@@ -37,7 +37,7 @@ TEST_F(VideoRequests, AcceptWhatTheDefaultLimitsAllow) {
   EXPECT_TRUE(video(2160, 60, 30000, LocalVideoCodec::h265_hdr));
   EXPECT_TRUE(video(540, 60, 8000, LocalVideoCodec::h265));
   EXPECT_TRUE(video(360, 30, 2000, LocalVideoCodec::h264));
-  EXPECT_TRUE(video(1080, 60, 100000, LocalVideoCodec::h264));
+  EXPECT_TRUE(video(1080, 60, 250000, LocalVideoCodec::h264));
   EXPECT_TRUE(video(1080, 60, 20000, LocalVideoCodec::h264));
   for (const auto height : {720U, 1080U, 1440U, 2160U}) {
     SCOPED_TRACE(height);
@@ -48,7 +48,7 @@ TEST_F(VideoRequests, AcceptWhatTheDefaultLimitsAllow) {
 TEST_F(VideoRequests, RefuseWhatTheDefaultLimitsForbid) {
   EXPECT_FALSE(video(2160, 60, 30000, LocalVideoCodec::h264));
   EXPECT_FALSE(video(1440, 60, 30000, LocalVideoCodec::h264));
-  EXPECT_FALSE(video(1080, 60, 100001, LocalVideoCodec::h264));
+  EXPECT_FALSE(video(1080, 60, 250001, LocalVideoCodec::h264));
   EXPECT_FALSE(video(1080, 60, 1999, LocalVideoCodec::h264));
   EXPECT_FALSE(video(2000, 60, 35000, LocalVideoCodec::h265));
   EXPECT_FALSE(video(1080, 45, 30000, LocalVideoCodec::h264));

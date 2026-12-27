@@ -136,8 +136,14 @@ class PictureRequest {
   static constexpr std::uint32_t ps4_height = 1080;
   /// @brief Lowest bitrate a request may name, in kilobits per second.
   static constexpr std::uint32_t minimum_bitrate_kbps = 2000;
-  /// @brief Highest bitrate a request may name, in kilobits per second.
-  static constexpr std::uint32_t maximum_bitrate_kbps = 100000;
+  /// @brief Highest bitrate a request may name, in kilobits per second. A
+  /// console paces each frame at about the bitrate asked for, so the top of
+  /// the range gets frames over a fast wired network sooner; players keep their
+  /// defaults far below it, as many networks cannot carry it.
+  static constexpr std::uint32_t maximum_bitrate_kbps = 250000;
+  /// @brief Highest bitrate a cloud service is asked for, in kilobits per
+  /// second; PictureRequest::on_cloud lowers a request above it.
+  static constexpr std::uint32_t maximum_cloud_bitrate_kbps = 100000;
 
   /// @brief Requests 720 pixels of height at 60 fps and 10000 kbps in
   /// VideoCodec::h264.
@@ -251,8 +257,8 @@ class PictureRequest {
   /// below all of them. The older service always streams VideoCodec::h264.
   /// PS5 cloud streaming streams VideoCodec::h265, or VideoCodec::h265_hdr
   /// when that was requested and the fitted height is above
-  /// PictureRequest::maximum_sdr_cloud_height. The frame rate and bitrate
-  /// are kept.
+  /// PictureRequest::maximum_sdr_cloud_height. The frame rate is kept, and the
+  /// bitrate is lowered to PictureRequest::maximum_cloud_bitrate_kbps.
   ///
   /// @param service Cloud service the title will be streamed from.
   /// @return The picture that service will be asked to send.
