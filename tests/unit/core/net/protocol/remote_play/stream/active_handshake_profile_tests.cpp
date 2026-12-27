@@ -83,6 +83,34 @@ TEST_F(ActiveHandshakeSecrets, BigBorrowsTheSharedSecrets) {
   EXPECT_FALSE(duplicate.value());
 }
 
+TEST_F(ActiveHandshakeSecrets, BigCarriesTheLaunchForTheCommittedVersion) {
+  const auto offered = takion::resolve_takion_wire_profile(20);
+  ASSERT_TRUE(offered);
+  for (const std::uint32_t version : {12U, 15U, 20U}) {
+    SCOPED_TRACE(version);
+    const auto committed = takion::resolve_takion_wire_profile(version);
+    ASSERT_TRUE(committed);
+    auto with_profiles = shared("launch-with-audio");
+    auto without_profiles = shared("launch-without-audio");
+    remote_play::ActiveHandshake owner{
+        ActiveHandshakeRig::prepared(committed->ecdh_curve()),
+        *offered,
+        shared("session-id"),
+        remote_play::SealedLaunchSpecs{with_profiles, without_profiles},
+        remote_play::BangSessionKeyPolicy::required,
+        {12, 15}};
+    owner.on_connected();
+    auto action = owner.on_profile_committed(version);
+    ASSERT_TRUE(action);
+    ASSERT_TRUE(action.value());
+    const auto* big = std::get_if<takion::Big>(&action.value()->message);
+    ASSERT_TRUE(big);
+    EXPECT_EQ(
+        big->launch_spec.view().data(),
+        (version >= 15 ? with_profiles : without_profiles)->view().data());
+  }
+}
+
 TEST_F(ActiveHandshakeSecrets, AMissingSessionKeyFailsTheBig) {
   const auto profile = takion::resolve_takion_wire_profile(12);
   ASSERT_TRUE(profile);

@@ -16,6 +16,7 @@
 #include "libchiaking/detail/secret_string.hpp"
 #include "src/core/net/protocol/remote_play/ecdh_wire.hpp"
 #include "src/core/net/protocol/remote_play/stream/active_handshake_lifecycle.hpp"
+#include "src/core/net/protocol/remote_play/stream/launch_spec.hpp"
 #include "src/core/net/protocol/remote_play/stream/stream_info.hpp"
 #include "src/core/net/protocol/takion/client_types.hpp"
 #include "src/core/net/protocol/takion/detail/control_message.hpp"
@@ -222,13 +223,14 @@ class ActiveHandshake {
   /// @param prepared The client's ECDH key.
   /// @param profile The wire profile it expects.
   /// @param session_key The session id.
-  /// @param encrypted_launch_spec The sealed launch specification.
+  /// @param launch_specs The sealed launch specification for each kind of
+  ///     Takion version; BIG carries the one for the committed version.
   /// @param session_key_policy Whether BANG must repeat the session key.
   /// @param negotiable_versions Other versions the session accepts.
   ActiveHandshake(
       PreparedEcdh prepared, takion::WireProfile profile,
       std::shared_ptr<const SecretString> session_key,
-      std::shared_ptr<const SecretString> encrypted_launch_spec,
+      SealedLaunchSpecs launch_specs,
       BangSessionKeyPolicy session_key_policy = BangSessionKeyPolicy::required,
       std::vector<std::uint32_t> negotiable_versions = {});
 
@@ -369,8 +371,9 @@ class ActiveHandshake {
   std::vector<std::uint32_t> negotiable_versions_;
   /// @brief The session id sent in BIG.
   std::shared_ptr<const SecretString> session_key_;
-  /// @brief The launch specification until BIG takes it.
-  std::shared_ptr<const SecretString> encrypted_launch_spec_;
+  /// @brief The launch specification for each kind of version until BIG
+  /// takes one.
+  SealedLaunchSpecs launch_specs_;
   /// @brief Whether BANG must repeat the session key.
   BangSessionKeyPolicy session_key_policy_{BangSessionKeyPolicy::required};
   /// @brief Whether a mismatched session key was let through.

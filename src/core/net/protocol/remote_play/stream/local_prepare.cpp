@@ -48,18 +48,30 @@ auto LocalStreamPreparation::prepare(const LocalStreamInputs& inputs)
   auto prepared_ecdh = EcdhWireCodec::prepare(inputs.crypto, curve, key);
   if (!prepared_ecdh) return unexpected(LocalPrepareError::ecdh_failure);
 
-  auto launch_spec = LaunchSpecCodec::encode(
-      inputs.crypto, inputs.console.target, inputs.codec, inputs.video,
-      calibration.inbound_mtu,
-      static_cast<std::uint64_t>(
-          calibration.round_trip_time.adjusted_mean.count()),
-      key, material.value(), inputs.requested_audio_channels);
-  if (!launch_spec) return unexpected(LocalPrepareError::launch_spec_failure);
+  const auto sealed_launch = [&](std::uint8_t channels)
+      -> Expected<std::shared_ptr<const SecretString>, LocalPrepareError> {
+    auto launch_spec = LaunchSpecCodec::encode(
+        inputs.crypto, inputs.console.target, inputs.codec, inputs.video,
+        calibration.inbound_mtu,
+        static_cast<std::uint64_t>(
+            calibration.round_trip_time.adjusted_mean.count()),
+        key, material.value(), channels);
+    if (!launch_spec) return unexpected(LocalPrepareError::launch_spec_failure);
+    return std::make_shared<const SecretString>(std::move(launch_spec).value());
+  };
+  // Only a version with audio profiles carries a channel request; the version
+  // is settled when the session commits it
+  auto with_profiles = sealed_launch(inputs.requested_audio_channels);
+  if (!with_profiles) return unexpected(with_profiles.error());
+  auto without_profiles =
+      inputs.requested_audio_channels == 0 ? with_profiles : sealed_launch(0);
+  if (!without_profiles) return unexpected(without_profiles.error());
 
   return PreparedLocalStream{
       std::move(handshake_key), std::move(prepared_ecdh.value()),
       std::make_shared<const SecretString>(inputs.session_id.view()),
-      std::make_shared<const SecretString>(std::move(launch_spec).value())};
+      SealedLaunchSpecs{std::move(with_profiles).value(),
+                        std::move(without_profiles).value()}};
 }
 
 auto LocalStreamPreparation::console_active_profile(

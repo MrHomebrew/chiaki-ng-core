@@ -1837,8 +1837,8 @@ auto ActiveSession::start(
     takion::CryptoProvider& takion_crypto,
     SecretArray<ecdh_handshake_key_size> handshake_key, PreparedEcdh prepared,
     std::shared_ptr<const SecretString> session_key,
-    std::shared_ptr<const SecretString> encrypted_launch_spec,
-    takion::ClientConfig config, ActiveControlProfile control_profile)
+    SealedLaunchSpecs launch_specs, takion::ClientConfig config,
+    ActiveControlProfile control_profile)
     -> Expected<std::unique_ptr<ActiveSession>, ActiveSessionError> {
   const auto profile = route.calibration.wire_profile;
   if (!control_profile.takion_offer.empty()) {
@@ -1848,8 +1848,7 @@ auto ActiveSession::start(
   }
   auto owner = std::unique_ptr<ActiveSession>(new ActiveSession(
       ActiveHandshake{std::move(prepared), profile, std::move(session_key),
-                      std::move(encrypted_launch_spec),
-                      control_profile.bang_session_key,
+                      std::move(launch_specs), control_profile.bang_session_key,
                       control_profile.takion_offer},
       clock, crypto, takion_crypto, std::move(handshake_key), control_profile));
   config.source_tap = control_profile.source_tap;

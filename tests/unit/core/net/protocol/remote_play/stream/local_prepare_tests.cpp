@@ -1,3 +1,4 @@
+#include "src/core/net/protocol/takion/profile.hpp"
 #include "src/core/play/adapters/links/internet/internet_link_configuration.hpp"
 #include "tests/unit/core/net/protocol/remote_play/stream/local_prepare_rig.hpp"
 
@@ -91,8 +92,8 @@ TEST_P(LocalStreamPreparedMaterial, DerivesTheHandshakeKeyEcdhAndLaunchSpec) {
   EXPECT_TRUE(std::equal(expected_auth.value().ambassador.begin(),
                          expected_auth.value().ambassador.end(),
                          crypto.launch_hmac_input.begin()));
-  const auto json =
-      launch_spec_json(prepared.value().encrypted_launch_spec->view());
+  const auto json = launch_spec_json(
+      prepared.value().launch_specs.with_audio_profiles->view());
   ASSERT_TRUE(json);
   ASSERT_FALSE(json->empty());
   EXPECT_EQ(json->back(), '\0');
@@ -213,9 +214,13 @@ class LocalStreamAudioChannels : public LocalStreamPreparing {
 TEST_F(LocalStreamAudioChannels, ReachThePs5LaunchSpec) {
   const auto requested = prepare(8);
   ASSERT_TRUE(requested);
-  const auto json =
-      launch_spec_json(requested.value().encrypted_launch_spec->view());
+  const auto& specs = requested.value().launch_specs;
+  const auto json = launch_spec_json(specs.with_audio_profiles->view());
   ASSERT_TRUE(json);
+  const auto version_15 = takion::resolve_takion_wire_profile(15);
+  ASSERT_TRUE(version_15);
+  EXPECT_EQ(specs.for_features(version_15->features()),
+            specs.with_audio_profiles);
   EXPECT_NE(
       json->find(
           R"("audioChannelNumRP":2,"audioSettings":{"audioChannels":[{"name":"main","fecMode":1,)"),
@@ -233,10 +238,31 @@ TEST_F(LocalStreamAudioChannels, ReachThePs5LaunchSpec) {
 TEST_F(LocalStreamAudioChannels, AreLeftOutWhenNoneAreRequested) {
   const auto defaulted = prepare(0);
   ASSERT_TRUE(defaulted);
-  const auto json =
-      launch_spec_json(defaulted.value().encrypted_launch_spec->view());
+  const auto& specs = defaulted.value().launch_specs;
+  EXPECT_EQ(specs.with_audio_profiles, specs.without_audio_profiles);
+  const auto json = launch_spec_json(specs.with_audio_profiles->view());
   ASSERT_TRUE(json);
   EXPECT_EQ(json->find("audioSettings"), std::string::npos);
+}
+
+TEST_F(LocalStreamAudioChannels, AreLeftOutForAVersionWithoutAudioProfiles) {
+  for (const std::uint8_t channels : {std::uint8_t{2}, std::uint8_t{8}}) {
+    SCOPED_TRACE(channels);
+    const auto requested = prepare(channels);
+    ASSERT_TRUE(requested);
+    const auto& specs = requested.value().launch_specs;
+    for (const std::uint32_t version : {12U, 14U}) {
+      SCOPED_TRACE(version);
+      const auto profile = takion::resolve_takion_wire_profile(version);
+      ASSERT_TRUE(profile);
+      const auto chosen = specs.for_features(profile->features());
+      ASSERT_TRUE(chosen);
+      const auto json = launch_spec_json(chosen->view());
+      ASSERT_TRUE(json);
+      EXPECT_EQ(json->find("audioChannelNumRP"), std::string::npos);
+      EXPECT_EQ(json->find("audioSettings"), std::string::npos);
+    }
+  }
 }
 
 TEST_F(LocalStreamAudioChannels, RefuseAnUnsupportedLayout) {

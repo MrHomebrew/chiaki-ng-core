@@ -127,14 +127,13 @@ auto ActiveHandshakeMessages::verify_bang(
 ActiveHandshake::ActiveHandshake(
     PreparedEcdh prepared, takion::WireProfile profile,
     std::shared_ptr<const SecretString> session_key,
-    std::shared_ptr<const SecretString> encrypted_launch_spec,
-    BangSessionKeyPolicy session_key_policy,
+    SealedLaunchSpecs launch_specs, BangSessionKeyPolicy session_key_policy,
     std::vector<std::uint32_t> negotiable_versions)
     : prepared_(std::move(prepared)),
       profile_(profile),
       negotiable_versions_(std::move(negotiable_versions)),
       session_key_(std::move(session_key)),
-      encrypted_launch_spec_(std::move(encrypted_launch_spec)),
+      launch_specs_(std::move(launch_specs)),
       session_key_policy_(session_key_policy),
       lifecycle_(std::make_unique<active_handshake_lifecycle::Lifecycle>()) {}
 
@@ -180,8 +179,10 @@ auto ActiveHandshake::commit_profile(std::uint32_t version,
     return refuse(active_handshake_lifecycle::VersionUnsupported{});
   profile_ = *committed;
   if (replacement) prepared_ = std::move(*replacement);
+  auto launch_spec = launch_specs_.for_features(profile_.features());
+  launch_specs_ = SealedLaunchSpecs{nullptr};
   auto big = ActiveHandshakeMessages::make_big(
-      prepared_, profile_, session_key_, std::move(encrypted_launch_spec_));
+      prepared_, profile_, session_key_, std::move(launch_spec));
   if (!big) return refuse(active_handshake_lifecycle::BigUnbuildable{});
   static_cast<void>(
       lifecycle_->process(active_handshake_lifecycle::BigBuilt{}));

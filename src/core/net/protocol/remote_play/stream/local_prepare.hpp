@@ -63,8 +63,9 @@ struct PreparedLocalStream {
   PreparedEcdh prepared_ecdh;
   /// @brief The session id, sent as BIG's session key.
   std::shared_ptr<const SecretString> session_key;
-  /// @brief The sealed, base64 launch specification.
-  std::shared_ptr<const SecretString> encrypted_launch_spec;
+  /// @brief The sealed, base64 launch specification for each kind of Takion
+  /// version.
+  SealedLaunchSpecs launch_specs;
 };
 
 /// @brief What preparing a stream needs. References must outlive the call.

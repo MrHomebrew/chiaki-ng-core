@@ -17,12 +17,15 @@
 #include "src/core/net/protocol/remote_play/auth_material.hpp"
 #include "src/core/net/protocol/remote_play/ctrl_codec.hpp"
 #include "src/core/net/protocol/remote_play/registered_console.hpp"
+#include "src/core/net/protocol/takion/profile.hpp"
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace libchiaking::net::protocol::remote_play {
 
@@ -46,6 +49,51 @@ enum class LaunchSpecError : std::uint8_t {
   invalid_audio_channels,
   /// @brief The JSON could not be written.
   unwritable,
+};
+
+/// @brief The sealed launch specification BIG carries, for each kind of
+/// Takion version.
+///
+/// Only a version with audio profiles carries a channel request, so a launch
+/// that asks for channels is sealed twice: once naming them, and once naming
+/// none for a version without audio profiles. Which one BIG carries is decided
+/// by the version the session commits, which a negotiation settles only after
+/// the launch is prepared.
+struct SealedLaunchSpecs {
+  /// @brief One launch for every version.
+  ///
+  /// @param every_version The sealed launch.
+  SealedLaunchSpecs(  // NOLINT(google-explicit-constructor)
+      std::shared_ptr<const SecretString> every_version) noexcept
+      : with_audio_profiles(every_version),
+        without_audio_profiles(std::move(every_version)) {}
+
+  /// @brief A launch for each kind of version.
+  ///
+  /// @param with_profiles The launch naming the requested channels.
+  /// @param without_profiles The launch naming none.
+  SealedLaunchSpecs(
+      std::shared_ptr<const SecretString> with_profiles,
+      std::shared_ptr<const SecretString> without_profiles) noexcept
+      : with_audio_profiles(std::move(with_profiles)),
+        without_audio_profiles(std::move(without_profiles)) {}
+
+  /// @brief The launch for a version with the given features.
+  ///
+  /// @param features The committed version's features.
+  /// @return The launch naming the requested channels when the version has
+  ///     audio profiles, else the one naming none.
+  [[nodiscard]] auto for_features(takion::FeatureSet features) const
+      -> std::shared_ptr<const SecretString> {
+    return features.contains(takion::Feature::audio_profiles)
+               ? with_audio_profiles
+               : without_audio_profiles;
+  }
+
+  /// @brief The launch for a version with audio profiles.
+  std::shared_ptr<const SecretString> with_audio_profiles;
+  /// @brief The launch for a version without audio profiles.
+  std::shared_ptr<const SecretString> without_audio_profiles;
 };
 
 /// @brief The picture a launch specification asks for.

@@ -1030,7 +1030,8 @@ class ActiveSession final : private ActiveMediaSink {
   /// @param handshake_key The 16-byte handshake key.
   /// @param prepared The client's ECDH key.
   /// @param session_key The session id.
-  /// @param encrypted_launch_spec The sealed launch specification.
+  /// @param launch_specs The sealed launch specification for each kind of
+  ///     Takion version.
   /// @param config The Takion client configuration.
   /// @param control_profile How the session behaves.
   /// @return The session.
@@ -1042,8 +1043,7 @@ class ActiveSession final : private ActiveMediaSink {
       takion::CryptoProvider& takion_crypto,
       SecretArray<ecdh_handshake_key_size> handshake_key, PreparedEcdh prepared,
       std::shared_ptr<const SecretString> session_key,
-      std::shared_ptr<const SecretString> encrypted_launch_spec,
-      takion::ClientConfig config = {},
+      SealedLaunchSpecs launch_specs, takion::ClientConfig config = {},
       ActiveControlProfile control_profile = {})
       -> Expected<std::unique_ptr<ActiveSession>, ActiveSessionError>;
 

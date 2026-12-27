@@ -111,7 +111,7 @@ auto LocalStart::start_active(EstablishedRoute route,
                            std::move(prepared.value().handshake_key),
                            std::move(prepared.value().prepared_ecdh),
                            std::move(prepared.value().session_key),
-                           std::move(prepared.value().encrypted_launch_spec),
+                           std::move(prepared.value().launch_specs),
                            inputs.config, *control_profile);
   if (!active) return unexpected(LocalActiveStartError::start_failed);
   return std::move(active.value());
