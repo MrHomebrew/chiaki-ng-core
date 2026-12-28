@@ -142,6 +142,23 @@ TEST_F(PictureRequests, LowerCloudBitratesToTheCloudLimit) {
   EXPECT_EQ(usual->on_cloud(ps5).bitrate_kbps(), 30000u);
 }
 
+TEST_F(PictureRequests, LowerConsoleBitratesAt30FpsOnly) {
+  for (const auto generation : {Generation::ps4, Generation::ps5}) {
+    EXPECT_EQ(picture(1080, VideoCodec::h265, 30, 250000)
+                  .on_console(generation)
+                  .bitrate_kbps(),
+              100000u);
+    EXPECT_EQ(picture(1080, VideoCodec::h265, 30, 100000)
+                  .on_console(generation)
+                  .bitrate_kbps(),
+              100000u);
+    EXPECT_EQ(picture(1080, VideoCodec::h265, 60, 250000)
+                  .on_console(generation)
+                  .bitrate_kbps(),
+              250000u);
+  }
+}
+
 TEST_F(PictureRequests, LimitCloudHeightsByService) {
   EXPECT_EQ(picture(360).on_cloud(old).height(), 720u);
   EXPECT_EQ(picture(540).on_cloud(old).height(), 720u);

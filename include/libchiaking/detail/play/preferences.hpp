@@ -144,6 +144,11 @@ class PictureRequest {
   /// @brief Highest bitrate a cloud service is asked for, in kilobits per
   /// second; PictureRequest::on_cloud lowers a request above it.
   static constexpr std::uint32_t maximum_cloud_bitrate_kbps = 100000;
+  /// @brief Highest bitrate a console is asked for at 30 fps, in kilobits per
+  /// second; PictureRequest::on_console lowers a request above it. A console
+  /// ends a 30 fps session with more data per frame than this gives within
+  /// seconds of starting it, while 60 fps carries the full range.
+  static constexpr std::uint32_t maximum_30_fps_bitrate_kbps = 100000;
 
   /// @brief Requests 720 pixels of height at 60 fps and 10000 kbps in
   /// VideoCodec::h264.
@@ -245,7 +250,8 @@ class PictureRequest {
   /// A PS5 is asked for exactly what was requested. Any other generation is
   /// asked for VideoCodec::h264 at no more than PictureRequest::ps4_height,
   /// which a base PS4 lowers further once it reports its model. The frame
-  /// rate and bitrate are kept in both cases.
+  /// rate is kept in both cases, and so is the bitrate, except that at 30 fps
+  /// it is lowered to PictureRequest::maximum_30_fps_bitrate_kbps.
   ///
   /// @param generation Generation of the console the session will run on.
   /// @return The picture that console will be asked to send.

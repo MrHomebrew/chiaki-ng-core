@@ -29,9 +29,12 @@ auto PictureRequest::cloud_default() noexcept -> PictureRequest {
 
 auto PictureRequest::on_console(consoles::Generation generation) const noexcept
     -> Picture {
+  const auto bitrate =
+      fps_ == 30 ? std::min(bitrate_kbps_, maximum_30_fps_bitrate_kbps)
+                 : bitrate_kbps_;
   if (generation == consoles::Generation::ps5)
-    return Picture{height_, fps_, bitrate_kbps_, codec_};
-  return Picture{std::min(height_, ps4_height), fps_, bitrate_kbps_,
+    return Picture{height_, fps_, bitrate, codec_};
+  return Picture{std::min(height_, ps4_height), fps_, bitrate,
                  media::VideoCodec::h264};
 }
 
