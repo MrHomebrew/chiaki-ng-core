@@ -150,7 +150,7 @@ struct VideoProfile {
 
 /// @brief The source's video codec.
 enum class SourceCodec : std::uint8_t {
-  /// @brief H.264, Baseline or High profile, level up to 4.2.
+  /// @brief H.264, Baseline, Main or High profile, level up to 5.1.
   h264,
   /// @brief H.265, Main or Main 10 profile, level up to 5.1.
   h265,
@@ -165,8 +165,8 @@ enum class SourceCodec : std::uint8_t {
 struct SourceSetup {
   /// @brief The message type.
   static constexpr std::string_view wire_name = "SOURCE_SETUP";
-  /// @brief Highest H.264 level_idc accepted: 4.2.
-  static constexpr std::uint8_t max_h264_level_idc = 42;
+  /// @brief Highest H.264 level_idc accepted: 5.1.
+  static constexpr std::uint8_t max_h264_level_idc = 51;
   /// @brief Highest H.265 general_level_idc accepted: 5.1.
   static constexpr std::uint8_t max_h265_level_idc = 153;
 
@@ -180,9 +180,8 @@ struct SourceSetup {
   /// @retval Error::codec It is not.
   static auto validate_audio_header(std::span<const std::byte> header)
       -> Result<void>;
-  /// @brief Checks that the first H.264 SPS is Baseline or High at a level
-  /// from
-  /// 1 to 4.2.
+  /// @brief Checks that the first H.264 SPS is Baseline, Main or High at a
+  /// level from 1 to 5.1.
   ///
   /// @param header The Annex B buffer.
   /// @return Nothing when valid.

@@ -14,6 +14,7 @@ class SourceHeaders {
   static constexpr std::uint32_t sample_rate = 48000;
   static constexpr std::uint8_t sample_bits = 16;
   static constexpr std::uint8_t profile_baseline = 66;
+  static constexpr std::uint8_t profile_main = 77;
   static constexpr std::uint8_t profile_high = 100;
   static constexpr std::uint8_t nal_type_mask = 0x1f;
   static constexpr std::uint8_t nal_type_sps = 7;
@@ -123,6 +124,7 @@ auto SourceSetup::validate_h264_profile_header(
     const auto profile = SourceHeaders::byte_at(header, nal + 1);
     const auto level = SourceHeaders::byte_at(header, nal + 3);
     if ((profile != SourceHeaders::profile_baseline &&
+         profile != SourceHeaders::profile_main &&
          profile != SourceHeaders::profile_high) ||
         level == 0 || level > max_h264_level_idc)
       return fail(Error::codec);

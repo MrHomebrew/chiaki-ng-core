@@ -114,7 +114,7 @@ TEST_F(SharedSetupBuild, RefusesProfileHeadersItCannotForward) {
   changed.profiles[0].header = fixture_header();
   changed.profiles[0].header.resize(512);
   EXPECT_TRUE(build(12, changed, 60));
-  changed.profiles[0].header = sps(100, 50);
+  changed.profiles[0].header = sps(100, 52);
   EXPECT_TRUE(refused(changed));
 }
 

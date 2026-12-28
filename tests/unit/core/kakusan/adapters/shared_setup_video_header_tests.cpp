@@ -39,7 +39,7 @@ class SharedSetupH265Header : public SharedSetupTest {
   }
 };
 
-TEST_F(SharedSetupH264Header, AcceptsBaselineAndHighUpToLevel42) {
+TEST_F(SharedSetupH264Header, AcceptsBaselineMainAndHighUpToLevel51) {
   EXPECT_TRUE(accepted(fixture_header()));
   EXPECT_TRUE(accepted(Bytes::unhex(high_level_42)));
   EXPECT_TRUE(accepted(sps(100, 42)));
@@ -50,16 +50,24 @@ TEST_F(SharedSetupH264Header, AcceptsBaselineAndHighUpToLevel42) {
   EXPECT_TRUE(accepted(sps(66, 31, true, 0x40)));
   EXPECT_TRUE(accepted(sps(66, 42, false)));
   EXPECT_TRUE(accepted(sps(100, 42, false)));
+  EXPECT_TRUE(accepted(sps(66, 51)));
+  EXPECT_TRUE(accepted(sps(77, 30)));
+  EXPECT_TRUE(accepted(sps(77, 51)));
+  EXPECT_TRUE(accepted(sps(100, 51)));
+}
+
+TEST_F(SharedSetupH264Header, AcceptsMainAtLevel50AsAPs5SendsIt) {
+  EXPECT_TRUE(accepted(Bytes::unhex("00000001674d4032")));
 }
 
 TEST_F(SharedSetupH264Header, RejectsHigherLevelsAndOtherProfiles) {
-  EXPECT_FALSE(accepted(sps(100, 43)));
-  EXPECT_FALSE(accepted(sps(100, 51)));
-  EXPECT_FALSE(accepted(sps(66, 50)));
+  EXPECT_FALSE(accepted(sps(100, 52)));
+  EXPECT_FALSE(accepted(sps(77, 52)));
+  EXPECT_FALSE(accepted(sps(66, 52)));
   EXPECT_FALSE(accepted(sps(100, 255)));
   EXPECT_FALSE(accepted(sps(100, 0)));
   for (const unsigned profile :
-       {0U, 44U, 77U, 88U, 110U, 122U, 244U, 83U, 86U, 118U, 128U, 255U}) {
+       {0U, 44U, 88U, 110U, 122U, 244U, 83U, 86U, 118U, 128U, 255U}) {
     SCOPED_TRACE(profile);
     EXPECT_FALSE(accepted(sps(static_cast<std::uint8_t>(profile), 30)));
   }

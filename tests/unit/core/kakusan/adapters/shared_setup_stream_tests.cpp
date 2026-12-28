@@ -77,9 +77,9 @@ TEST_F(SharedSetupStream, RefusesProfileHeadersItCannotDecode) {
   auto changed = setup_.clone();
   changed.video_profiles[0].header = Bytes::unhex("0000000168ebe3cb22c0");
   EXPECT_TRUE(refused(changed));
-  changed.video_profiles[0].header = sps(77, 40);
+  changed.video_profiles[0].header = sps(110, 40);
   EXPECT_TRUE(refused(changed));
-  changed.video_profiles[0].header = sps(100, 50);
+  changed.video_profiles[0].header = sps(100, 52);
   EXPECT_TRUE(refused(changed));
 }
 
