@@ -105,25 +105,6 @@ TEST_F(VideoAssemblerLoss, SurfacesAFecFailureWhoseSpanCannotBeReported) {
   EXPECT_FALSE(assembler.take_loss());
 }
 
-TEST_F(VideoAssemblerLoss, FailsFecBeyond256UnitsOnceEnoughUnitsArrive) {
-  EXPECT_TRUE(completes(assembler.push(unit(1, 0, 1, 0, bytes({0, 0, 1})))));
-  assembler.mark_complete(1);
-  constexpr std::uint16_t total = 300;
-  constexpr std::uint16_t fec = 10;
-  for (std::uint16_t index = 1; index < total - fec; ++index)
-    EXPECT_TRUE(
-        pending(assembler.push(unit(2, index, total, fec, bytes({0, 0, 1})))))
-        << "unit " << index;
-  EXPECT_FALSE(assembler.take_loss());
-  EXPECT_TRUE(pending(
-      assembler.push(unit(2, total - fec, total, fec, bytes({0, 0, 1})))));
-  EXPECT_TRUE(loss_is(assembler.take_loss(), 2, 2, true));
-  EXPECT_EQ(error_of(assembler.push(
-                unit(2, total - 1, total, fec, bytes({0, 0, 1})))),
-            remote_play::VideoAssemblerError::stale_frame);
-  EXPECT_FALSE(assembler.take_loss());
-}
-
 TEST_F(VideoAssemblerLoss, ReReportsUntilAFrameIsAcceptedForDecode) {
   EXPECT_TRUE(completes(assembler.push(unit(1, 0, 1, 0, bytes({0, 0, 1})))));
   assembler.mark_complete(1);

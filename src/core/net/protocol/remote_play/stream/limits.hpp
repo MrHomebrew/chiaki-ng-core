@@ -83,8 +83,6 @@ inline constexpr std::size_t ring_capacity = 128;
 inline constexpr std::size_t feedback_history_capacity = 16;
 /// @brief The most units a PS cloud frame may declare.
 inline constexpr std::size_t max_units = 512;
-/// @brief The most source plus parity units a video frame may have.
-inline constexpr std::size_t video_max_total_units = 256;
 /// @brief The Takion video codec byte for H.264 (16-pixel macroblocks).
 inline constexpr std::uint8_t video_codec_avc = 3;
 /// @brief The Takion video codec byte for H.265 (64-pixel coding tree units).

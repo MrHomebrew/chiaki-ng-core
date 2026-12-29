@@ -180,12 +180,13 @@ class VideoAssembler {
 
   /// @brief Recovers the missing source units with the Cauchy decoder.
   ///
-  /// @return The frame.
+  /// @return The frame, or no frame while the parity received cannot yet
+  ///     tell the lost sources apart; the units are then left in place.
   /// @retval VideoAssemblerError::invalid_unit The parity units differ in size,
   ///     a source's padding count is wrong, or decoding failed.
   /// @retval VideoAssemblerError::frame_too_large The frame would be too large.
   [[nodiscard]] auto try_recover()
-      -> Expected<AssembledVideoFrame, VideoAssemblerError>;
+      -> Expected<std::optional<AssembledVideoFrame>, VideoAssemblerError>;
 
   /// @brief Joins the source units, dropping their padding counts, and ends
   /// the frame.

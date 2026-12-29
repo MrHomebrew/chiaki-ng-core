@@ -81,19 +81,27 @@ auto VideoAssembler::push(takion::AvPacketValues unit,
       return std::optional<AssembledVideoFrame>{concatenate()};
     if (parity_received_ &&
         source_received_ + parity_received_ >= *source_count_) {
-      if (*source_count_ + parity_count_ > video_max_total_units) {
-        report_failed_frame();
-        clear_active();
-        return std::optional<AssembledVideoFrame>{};
-      }
       auto recovered = try_recover();
       if (!recovered) {
         report_failed_frame();
         clear_active();
         return unexpected(recovered.error());
       }
+      if (!recovered.value()) {
+        // Sources 256 apart are alike in every parity row, so a frame over
+        // 256 units can need a unit more than the count suggests; it waits
+        // for one until the frame's last unit, or every unit, has arrived
+        const std::size_t frame_total = *source_count_ + parity_count_;
+        const bool last_in =
+            frame_total <= slots_.size() && slots_[frame_total - 1];
+        if (last_in || source_received_ + parity_received_ >= frame_total) {
+          report_failed_frame();
+          clear_active();
+        }
+        return std::optional<AssembledVideoFrame>{};
+      }
       clear_active();
-      return std::optional<AssembledVideoFrame>{std::move(recovered.value())};
+      return std::move(recovered.value());
     }
     if (!source && index + 1 == static_cast<std::size_t>(total)) {
       report_failed_frame();
@@ -202,7 +210,7 @@ void VideoAssembler::reset() noexcept {
 }
 
 auto VideoAssembler::try_recover()
-    -> Expected<AssembledVideoFrame, VideoAssemblerError> {
+    -> Expected<std::optional<AssembledVideoFrame>, VideoAssemblerError> {
   const auto source_count = *source_count_;
   const auto total = source_count + parity_count_;
   std::optional<std::size_t> unit_size;
@@ -217,6 +225,17 @@ auto VideoAssembler::try_recover()
     return unexpected(VideoAssemblerError::invalid_unit);
   if (source_count > max_frame_bytes / *unit_size)
     return unexpected(VideoAssemblerError::frame_too_large);
+
+  std::vector<std::size_t> lost;
+  std::vector<std::size_t> rows;
+  for (std::size_t index = 0; index < total; ++index) {
+    const bool present = index < slots_.size() && slots_[index] &&
+                         slots_[index]->source == (index < source_count);
+    if (present && index >= source_count) rows.push_back(index - source_count);
+    if (!present && index < source_count) lost.push_back(index);
+  }
+  if (!decoder_.solvable(lost, rows, parity_count_))
+    return std::optional<AssembledVideoFrame>{};
 
   std::vector<std::optional<std::vector<std::byte>>> padded(total);
   for (std::size_t index = 0; index < total && index < slots_.size(); ++index) {
