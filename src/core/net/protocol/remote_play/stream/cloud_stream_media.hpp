@@ -527,6 +527,20 @@ class CloudStreamMediaAssembly {
     return fec_repaired_frames_;
   }
 
+  /// @brief Of those, how many had over 256 units.
+  ///
+  /// @return The count since the last reset.
+  auto large_repaired_frames() const noexcept -> std::uint64_t {
+    return large_repaired_frames_;
+  }
+
+  /// @brief How many video frames over 256 units were given up.
+  ///
+  /// @return The count since the assembler was made.
+  auto large_unrepaired_frames() const noexcept -> std::uint64_t {
+    return video_.large_failures();
+  }
+
   /// @brief The last video frame seen.
   ///
   /// @return Its index, or nothing.
@@ -620,6 +634,8 @@ class CloudStreamMediaAssembly {
   bool count_only_;
   /// @brief Video frames completed from parity units.
   std::uint64_t fec_repaired_frames_{};
+  /// @brief Of those, frames over 256 units.
+  std::uint64_t large_repaired_frames_{};
   /// @brief Console audio.
   ConsoleAudioAssembler console_audio_;
   /// @brief Console party voice chat, on console_voice_lane.

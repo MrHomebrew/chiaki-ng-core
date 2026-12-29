@@ -62,7 +62,7 @@ auto ConsoleAudioAssembler::consume(const takion::AvPacketValues& packet,
   // A haptics packet counts its copies of earlier frames: one new frame, then
   // copies of the two before it. A count of every unit means no copies.
   const std::size_t source =
-      !count_only        ? packet.units_in_frame_fec & audio_fec_nibble_mask
+      !count_only         ? packet.units_in_frame_fec & audio_fec_nibble_mask
       : packet.is_haptics ? (count < total ? total - count : total)
       : temporal          ? total - count
                           : count;
@@ -439,7 +439,8 @@ void HapticLayout::emit(std::vector<std::byte>& out) const {
   const auto lone = [this](std::size_t first) {
     if (received_ != period) return false;
     const auto set = [this](std::size_t slot) {
-      return held_[slot * 2] != std::byte{} || held_[slot * 2 + 1] != std::byte{};
+      return held_[slot * 2] != std::byte{} ||
+             held_[slot * 2 + 1] != std::byte{};
     };
     if (!set(first)) return false;
     for (std::size_t slot = first + 1; slot < first + side; ++slot)
@@ -486,7 +487,10 @@ auto CloudStreamMediaAssembly::consume(takion::AvPacketValues packet,
       return unexpected(CloudStreamMediaAssemblyError::video_rejected);
     }
     if (!frame.value()) return std::vector<AssembledMedia>{};
-    if (!frame.value()->restored_units.empty()) ++fec_repaired_frames_;
+    if (!frame.value()->restored_units.empty()) {
+      ++fec_repaired_frames_;
+      if (frame.value()->units_total > 256) ++large_repaired_frames_;
+    }
     takion::client_event::EncodedVideo video{
         std::move(frame.value()->bytes), frame.value()->frame_index,
         frame.value()->codec, frame.value()->adaptive_stream_index};
@@ -659,6 +663,7 @@ void CloudStreamMediaAssembly::on_stream_info() noexcept {
 void CloudStreamMediaAssembly::reset() noexcept {
   video_.reset();
   fec_repaired_frames_ = 0;
+  large_repaired_frames_ = 0;
   stats_.reset();
   audio_.reset();
   for (auto& lane : cloud_audio_units_) lane.reset();

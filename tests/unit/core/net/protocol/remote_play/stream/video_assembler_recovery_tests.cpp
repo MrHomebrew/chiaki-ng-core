@@ -135,6 +135,7 @@ TEST_F(VideoAssemblerRecovery, GivesUpAlikeLostSourcesAtTheLastUnit) {
         << "unit " << index;
   }
   EXPECT_TRUE(loss_is(assembler.take_loss(), 2, 2, true));
+  EXPECT_EQ(assembler.large_failures(), 1U);
   EXPECT_EQ(error_of(assembler.push(unit(2, 266, LargeFrame::total,
                                          LargeFrame::fec, frame.units[266]))),
             remote_play::VideoAssemblerError::stale_frame);

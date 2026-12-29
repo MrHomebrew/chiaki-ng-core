@@ -253,6 +253,10 @@ struct StreamDiagnostics {
   std::uint64_t video_units{};
   /// @brief Video frames completed from FEC parity units.
   std::uint64_t video_fec_repaired{};
+  /// @brief Of those, frames over 256 units.
+  std::uint64_t video_large_repaired{};
+  /// @brief Video frames over 256 units given up.
+  std::uint64_t video_large_unrepaired{};
   /// @brief Packets Takion rejected, not counting transient send errors.
   std::uint64_t rejected_packets{};
   /// @brief Of those, packets that failed authentication or decryption.

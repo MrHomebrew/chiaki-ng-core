@@ -735,6 +735,8 @@ auto ActiveMediaPipeline::consume(takion::AvPacketValues values,
   }
   auto assembled = assembly_.consume(std::move(values), now_us, blocks);
   diagnostics_.video_fec_repaired = assembly_.fec_repaired_frames();
+  diagnostics_.video_large_repaired = assembly_.large_repaired_frames();
+  diagnostics_.video_large_unrepaired = assembly_.large_unrepaired_frames();
   while (auto lost = assembly_.take_video_loss()) {
     ++diagnostics_.lost_ranges;
     if (lost->fec_failure) ++diagnostics_.unrepaired_ranges;

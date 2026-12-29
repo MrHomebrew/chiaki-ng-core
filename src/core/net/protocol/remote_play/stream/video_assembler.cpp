@@ -94,7 +94,9 @@ auto VideoAssembler::push(takion::AvPacketValues unit,
         const std::size_t frame_total = *source_count_ + parity_count_;
         const bool last_in =
             frame_total <= slots_.size() && slots_[frame_total - 1];
-        if (last_in || source_received_ + parity_received_ >= frame_total) {
+        // Up to 256 units no later unit helps, so the frame ends at once
+        if (frame_total <= 256 || last_in ||
+            source_received_ + parity_received_ >= frame_total) {
           report_failed_frame();
           clear_active();
         }
@@ -294,6 +296,7 @@ auto VideoAssembler::reject_unit(const takion::AvPacketValues& unit,
 }
 
 void VideoAssembler::report_failed_frame() noexcept {
+  if (source_count_ && *source_count_ + parity_count_ > 256) ++large_failures_;
   push_loss(VideoFrameLoss{static_cast<std::uint16_t>(last_complete_ + 1U),
                            *last_frame_index_, true});
 }

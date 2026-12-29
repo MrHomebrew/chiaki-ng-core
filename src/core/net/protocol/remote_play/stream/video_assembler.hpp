@@ -143,6 +143,13 @@ class VideoAssembler {
     return last_complete_;
   }
 
+  /// @brief How many frames over 256 units were given up, by any path.
+  ///
+  /// @return The count since the assembler was made.
+  auto large_failures() const noexcept -> std::uint64_t {
+    return large_failures_;
+  }
+
   /// @brief The frame seen last.
   ///
   /// @return Its index, or nothing before the first unit.
@@ -257,6 +264,8 @@ class VideoAssembler {
   std::size_t sources_in_place_{};
   /// @brief The number of parity units.
   std::size_t parity_count_{};
+  /// @brief Frames over 256 units given up.
+  std::uint64_t large_failures_{};
   /// @brief Picture blocks covered so far.
   std::uint32_t coverage_{};
   /// @brief The picture's block count, or 0.
