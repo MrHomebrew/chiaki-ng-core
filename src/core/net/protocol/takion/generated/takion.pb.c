@@ -9,6 +9,9 @@
 PB_BIND(tkproto_TakionMessage, tkproto_TakionMessage, 2)
 
 
+PB_BIND(tkproto_StreamInfoAckPayload, tkproto_StreamInfoAckPayload, AUTO)
+
+
 PB_BIND(tkproto_PauseModePayload, tkproto_PauseModePayload, AUTO)
 
 
@@ -133,6 +136,9 @@ PB_BIND(tkproto_TakionProtocolRequestPayload, tkproto_TakionProtocolRequestPaylo
 
 
 PB_BIND(tkproto_TakionProtocolRequestAckPayload, tkproto_TakionProtocolRequestAckPayload, AUTO)
+
+
+PB_BIND(tkproto_RenderMetrics, tkproto_RenderMetrics, AUTO)
 
 
 PB_BIND(tkproto_GenericDataPayload, tkproto_GenericDataPayload, AUTO)
@@ -298,6 +304,10 @@ bool tkproto_ClientMetric_Category_valid(tkproto_ClientMetric_Category v) {
         case tkproto_ClientMetric_Category_AUDIO_DECODE: return true;
         case tkproto_ClientMetric_Category_AUDIO_BUFFERCOPY: return true;
         case tkproto_ClientMetric_Category_AUDIO_RENDER: return true;
+        case tkproto_ClientMetric_Category_PING_TIME: return true;
+        case tkproto_ClientMetric_Category_VIDEO_FRAME_ARRIVAL_TIME: return true;
+        case tkproto_ClientMetric_Category_VIDEO_VSYNC_MISS: return true;
+        case tkproto_ClientMetric_Category_PLATFORM: return true;
     }
     return false;
 }
@@ -376,6 +386,7 @@ bool tkproto_DirectMessagePayload_DirectMessageType_valid(tkproto_DirectMessageP
         case tkproto_DirectMessagePayload_DirectMessageType_DEEPLINK: return true;
         case tkproto_DirectMessagePayload_DirectMessageType_MICINFO: return true;
         case tkproto_DirectMessagePayload_DirectMessageType_GENERICDATA: return true;
+        case tkproto_DirectMessagePayload_DirectMessageType_RENDERMETRICS: return true;
     }
     return false;
 }

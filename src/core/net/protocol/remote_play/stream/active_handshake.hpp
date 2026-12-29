@@ -227,12 +227,15 @@ class ActiveHandshake {
   ///     Takion version; BIG carries the one for the committed version.
   /// @param session_key_policy Whether BANG must repeat the session key.
   /// @param negotiable_versions Other versions the session accepts.
+  /// @param declared_bandwidth_kbps The bandwidth the stream info
+  ///     acknowledgement declares, or nothing to leave it empty.
   ActiveHandshake(
       PreparedEcdh prepared, takion::WireProfile profile,
       std::shared_ptr<const SecretString> session_key,
       SealedLaunchSpecs launch_specs,
       BangSessionKeyPolicy session_key_policy = BangSessionKeyPolicy::required,
-      std::vector<std::uint32_t> negotiable_versions = {});
+      std::vector<std::uint32_t> negotiable_versions = {},
+      std::optional<std::uint32_t> declared_bandwidth_kbps = std::nullopt);
 
   /// @brief The phase.
   ///
@@ -376,6 +379,8 @@ class ActiveHandshake {
   SealedLaunchSpecs launch_specs_;
   /// @brief Whether BANG must repeat the session key.
   BangSessionKeyPolicy session_key_policy_{BangSessionKeyPolicy::required};
+  /// @brief The bandwidth the stream info acknowledgement declares.
+  std::optional<std::uint32_t> declared_bandwidth_kbps_;
   /// @brief Whether a mismatched session key was let through.
   bool session_key_mismatch_tolerated_{false};
   /// @brief The state machine.

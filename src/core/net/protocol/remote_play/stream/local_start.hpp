@@ -419,6 +419,18 @@ class LocalStart {
       std::optional<bool> dualsense = std::nullopt) noexcept
       -> std::optional<ActiveControlProfile>;
 
+  /// @brief The bandwidth a session declares in its stream info
+  /// acknowledgement: on a PS5, the requested bitrate, lowered to what the
+  /// console's encoder keeps up with at the frame rate.
+  ///
+  /// @param target The console variant.
+  /// @param video The requested picture.
+  /// @return The bandwidth in kilobits per second, or nothing for a PS4, an
+  ///     unknown variant or no bitrate, whose acknowledgement stays empty.
+  [[nodiscard]] static auto declared_bandwidth_kbps(
+      RegistrationTarget target, const LaunchSpecVideo& video) noexcept
+      -> std::optional<std::uint32_t>;
+
   /// @brief Prepares the BIG contents and starts the active session.
   ///
   /// The Takion version is the console's own (or the tuning's override), and a

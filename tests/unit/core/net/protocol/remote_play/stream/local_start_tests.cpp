@@ -81,6 +81,28 @@ TEST_F(LocalStartControlProfile, IsRefusedForAnUnknownConsole) {
       static_cast<remote_play::RegistrationTarget>(0xff), true));
 }
 
+TEST_F(LocalStartControlProfile, DeclaresTheBitrateToAPs5Only) {
+  const auto picture = [](std::uint32_t fps, std::uint32_t kbps) {
+    return remote_play::LaunchSpecVideo{1920, 1080, fps, kbps};
+  };
+  using remote_play::LocalStart;
+  EXPECT_EQ(LocalStart::declared_bandwidth_kbps(
+                remote_play::RegistrationTarget::ps5_1, picture(60, 40000)),
+            40000U);
+  EXPECT_EQ(LocalStart::declared_bandwidth_kbps(
+                remote_play::RegistrationTarget::ps5_1, picture(60, 300000)),
+            250000U);
+  EXPECT_EQ(LocalStart::declared_bandwidth_kbps(
+                remote_play::RegistrationTarget::ps5_1, picture(30, 150000)),
+            120000U);
+  EXPECT_FALSE(LocalStart::declared_bandwidth_kbps(
+      remote_play::RegistrationTarget::ps5_1, picture(60, 0)));
+  EXPECT_FALSE(LocalStart::declared_bandwidth_kbps(
+      remote_play::RegistrationTarget::ps4_10, picture(60, 40000)));
+  EXPECT_FALSE(LocalStart::declared_bandwidth_kbps(
+      static_cast<remote_play::RegistrationTarget>(0xff), picture(60, 40000)));
+}
+
 class LocalStartActive : public LocalPrepareRig {
  protected:
   void SetUp() override {
@@ -154,8 +176,8 @@ TEST(LocalStartLaunchAudio, NamesTheRequestedChannelsInTheLaunchByDefault) {
   remote_play::SessionTuning tuning;
   EXPECT_TRUE(tuning.audio_profiles);
   for (const std::uint64_t channels :
-       {std::uint64_t{0}, std::uint64_t{2}, std::uint64_t{6},
-        std::uint64_t{8}, std::uint64_t{12}}) {
+       {std::uint64_t{0}, std::uint64_t{2}, std::uint64_t{6}, std::uint64_t{8},
+        std::uint64_t{12}}) {
     SCOPED_TRACE(channels);
     tuning.requested_audio_channels = channels;
     EXPECT_EQ(tuning.launch_audio_channels(), channels);
@@ -168,9 +190,8 @@ TEST(LocalStartLaunchAudio, LeavesOnlyStereoOutOfTheLaunchWithoutProfiles) {
   tuning.requested_audio_channels = 2;
   EXPECT_EQ(tuning.launch_audio_channels(), 0u);
   EXPECT_TRUE(tuning.valid());
-  for (const std::uint64_t channels :
-       {std::uint64_t{0}, std::uint64_t{6}, std::uint64_t{8},
-        std::uint64_t{12}}) {
+  for (const std::uint64_t channels : {std::uint64_t{0}, std::uint64_t{6},
+                                       std::uint64_t{8}, std::uint64_t{12}}) {
     SCOPED_TRACE(channels);
     tuning.requested_audio_channels = channels;
     EXPECT_EQ(tuning.launch_audio_channels(), channels);

@@ -337,6 +337,10 @@ struct ActiveControlProfile {
   bool periodic_heartbeat{true};
   /// @brief Takion versions to negotiate; empty for the fixed version.
   std::vector<std::uint32_t> takion_offer{};
+  /// @brief The bandwidth, in kilobits per second, the stream info
+  /// acknowledgement declares as the encoder's starting target; nothing
+  /// leaves the acknowledgement empty.
+  std::optional<std::uint32_t> declared_bandwidth_kbps{};
   /// @brief How many controllers take part.
   std::uint8_t pad_count{1};
   /// @brief Whether received audio is dropped.

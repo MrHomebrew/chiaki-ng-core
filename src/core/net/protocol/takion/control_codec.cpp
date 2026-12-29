@@ -667,6 +667,18 @@ void ControlCodec::Wire::write_payload(tkproto_TakionMessage& wire,
       wire.takion_protocol_request_ack.takion_protocol_version =
           *value.selected_version;
     }
+  } else if constexpr (std::is_same_v<Payload, StreamInfoAcknowledgement>) {
+    if (!value.bandwidth_kbps && !value.loss) return;
+    wire.has_stream_info_ack_payload = true;
+    auto& payload = wire.stream_info_ack_payload;
+    if (value.bandwidth_kbps) {
+      payload.has_bandwidth = true;
+      payload.bandwidth = *value.bandwidth_kbps;
+    }
+    if (value.loss) {
+      payload.has_loss = true;
+      payload.loss = *value.loss;
+    }
   } else if constexpr (std::is_same_v<Payload, AudioState>) {
     wire.has_audio_state = true;
     auto& payload = wire.audio_state;
@@ -909,8 +921,15 @@ auto ControlCodec::decode(std::span<const std::byte> bytes) const
         result.tos_report_interval_ms = payload.tos_report_interval_msec;
       return ControlMessage{std::move(result)};
     }
-    case tkproto_TakionMessage_PayloadType_STREAMINFOACK:
-      return ControlMessage{StreamInfoAcknowledgement{}};
+    case tkproto_TakionMessage_PayloadType_STREAMINFOACK: {
+      StreamInfoAcknowledgement result;
+      if (message.has_stream_info_ack_payload) {
+        const auto& payload = message.stream_info_ack_payload;
+        if (payload.has_bandwidth) result.bandwidth_kbps = payload.bandwidth;
+        if (payload.has_loss) result.loss = payload.loss;
+      }
+      return ControlMessage{result};
+    }
     case tkproto_TakionMessage_PayloadType_AUDIOSTATE: {
       if (!message.has_audio_state)
         return failure(ControlCodecErrorReason::missing_payload);

@@ -77,7 +77,13 @@ message TakionMessage {
     optional TakionProtocolRequestAckPayload takion_protocol_request_ack = 32;
     optional AudioStatePayload audio_state = 33;
     optional PauseModePayload pause_state = 34;
+    optional StreamInfoAckPayload stream_info_ack_payload = 35;
     optional MetricsOverlayPayload metrics_overlay_payload = 36;
+}
+
+message StreamInfoAckPayload {
+    optional uint32 bandwidth = 1;
+    optional double loss = 2;
 }
 
 message PauseModePayload {
@@ -121,6 +127,7 @@ message EventCode {
     required string event_code = 1;
     optional string name = 2;
     optional string description = 3;
+    optional uint32 error_code = 4;
 }
 
 message BigPayload {
@@ -130,6 +137,7 @@ message BigPayload {
     required bytes encrypted_key = 4;
     optional bytes ecdh_pub_key = 5;
     optional bytes ecdh_sig = 6;
+    optional string session_id = 7;
 }
 
 message BangPayload {
@@ -240,6 +248,10 @@ message ClientMetric {
         AUDIO_DECODE = 18;
         AUDIO_BUFFERCOPY = 19;
         AUDIO_RENDER = 20;
+        PING_TIME = 21;
+        VIDEO_FRAME_ARRIVAL_TIME = 22;
+        VIDEO_VSYNC_MISS = 23;
+        PLATFORM = 24;
     }
 
     required int32 start_frame = 2;
@@ -249,6 +261,8 @@ message ClientMetric {
     required float std_dev = 7;
     required float min_val = 8;
     required float max_val = 9;
+    optional float single_val = 10;
+    optional string platform = 11;
 }
 
 message ClientMetricPayload {
@@ -339,6 +353,8 @@ message ConnectionQualityPayload {
     optional bool disable_upstream_audio = 4;
     optional double rtt = 5;
     optional uint64 loss = 6;
+    optional double loss_percent = 7;
+    optional uint64 pkt_sent = 8;
 }
 
 message PlayTimeLeftPayload {
@@ -385,6 +401,7 @@ message AudioCapturePayload {
 message ServerSettingsPayload {
     optional uint32 idr_period = 1 [default = 0];
     optional bool send_periodic_timestamp = 2 [default = false];
+    optional bool enable_smooth_playback = 3 [default = false];
 }
 
 message GkTracePayload {
@@ -439,6 +456,7 @@ message DirectMessagePayload {
         DEEPLINK = 0;
         MICINFO = 1;
         GENERICDATA = 2;
+        RENDERMETRICS = 3;
     }
 
     required Destination destination = 2;
@@ -462,6 +480,10 @@ message TakionProtocolRequestPayload {
 
 message TakionProtocolRequestAckPayload {
     optional uint32 takion_protocol_version = 1;
+}
+
+message RenderMetrics {
+    required double delay = 1;
 }
 
 message GenericDataPayload {

@@ -257,6 +257,9 @@ struct StreamDiagnostics {
   std::uint64_t video_large_repaired{};
   /// @brief Video frames over 256 units given up.
   std::uint64_t video_large_unrepaired{};
+  /// @brief The bandwidth declared to the console in kilobits per second; 0
+  /// for none.
+  std::uint32_t declared_bandwidth_kbps{};
   /// @brief Packets Takion rejected, not counting transient send errors.
   std::uint64_t rejected_packets{};
   /// @brief Of those, packets that failed authentication or decryption.

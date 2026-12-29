@@ -4,6 +4,7 @@
 #include "src/core/net/protocol/remote_play/stream/local_prepare.hpp"
 #include "src/core/net/protocol/remote_play/video_presets.hpp"
 
+#include <algorithm>
 #include <memory>
 #include <span>
 #include <utility>
@@ -65,6 +66,22 @@ auto LocalStart::select_active_control_profile(
   return profile;
 }
 
+auto LocalStart::declared_bandwidth_kbps(RegistrationTarget target,
+                                         const LaunchSpecVideo& video) noexcept
+    -> std::optional<std::uint32_t> {
+  const auto version = RpVersion::of(target);
+  if (!version || !version->ps5() || video.bitrate_kbps == 0)
+    return std::nullopt;
+  // The encoder stops after its first frame when the declared bandwidth is
+  // too high for the frame rate. The P5M-mac project measured 60 fps working
+  // at 250 Mbps and stopping at 275, and 30 fps working at 120 and stopping at
+  // 150
+  constexpr std::uint32_t at_30_fps = 120'000;
+  constexpr std::uint32_t above_30_fps = 250'000;
+  const auto ceiling = video.max_fps <= 30 ? at_30_fps : above_30_fps;
+  return std::min(video.bitrate_kbps, ceiling);
+}
+
 auto LocalStart::start_active(EstablishedRoute route,
                               const LocalActiveInputs& inputs)
     -> Expected<std::unique_ptr<ActiveSession>, LocalActiveStartError> {
@@ -76,6 +93,8 @@ auto LocalStart::start_active(EstablishedRoute route,
   control_profile->hevc = inputs.codec != VideoCodec::h264;
   control_profile->enable_idr_on_fec_failure = inputs.enable_idr_on_fec_failure;
   control_profile->pad_count = inputs.pad_count;
+  control_profile->declared_bandwidth_kbps =
+      declared_bandwidth_kbps(inputs.console.target, inputs.video);
   ActiveControlProfile::apply_session_tuning(*control_profile, inputs.tuning);
   control_profile->bang_session_key =
       inputs.session_id.synthesized() ? BangSessionKeyPolicy::report_mismatch

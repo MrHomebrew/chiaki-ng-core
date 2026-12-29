@@ -813,7 +813,10 @@ ActiveSession::ActiveSession(ActiveHandshake handshake,
                              control_profile.enable_idr_on_fec_failure,
                              control_profile.controller_speaker},
           diagnostics_),
-      pads_(feedback_events_, control_profile.controller_type) {}
+      pads_(feedback_events_, control_profile.controller_type) {
+  diagnostics_.declared_bandwidth_kbps =
+      control_profile.declared_bandwidth_kbps.value_or(0);
+}
 
 ActiveSession::~ActiveSession() { takion_.reset(); }
 
@@ -1851,7 +1854,8 @@ auto ActiveSession::start(
   auto owner = std::unique_ptr<ActiveSession>(new ActiveSession(
       ActiveHandshake{std::move(prepared), profile, std::move(session_key),
                       std::move(launch_specs), control_profile.bang_session_key,
-                      control_profile.takion_offer},
+                      control_profile.takion_offer,
+                      control_profile.declared_bandwidth_kbps},
       clock, crypto, takion_crypto, std::move(handshake_key), control_profile));
   config.source_tap = control_profile.source_tap;
   config.video_gate = &owner->media_;
