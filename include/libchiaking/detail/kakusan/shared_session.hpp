@@ -341,6 +341,10 @@ class SharedSession {
   /// @retval Refusal::Kind::internal The guest is unknown.
   [[nodiscard]] auto give_seat(const GuestId& guest, GuestSeating seating = {})
       -> Expected<void, Refusal>;
+  [[nodiscard]] auto reseat(const GuestId& guest, GuestSeating seating = {})
+      -> Expected<void, Refusal>;
+  auto shared_controller_state() const
+      -> std::optional<controllers::ControllerState>;
   /// @brief Removes a guest from the shared session.
   ///
   /// Despite the name this ends the guest's whole visit, whether or not they

@@ -145,6 +145,9 @@ class Host final : private play::SharedAudience {
   [[nodiscard]] auto give_seat(const GuestId& guest,
                                const GuestSeating& seating)
       -> Expected<void, Refusal>;
+  [[nodiscard]] auto reseat(const GuestId& guest,
+                            const GuestSeating& seating)
+      -> Expected<void, Refusal>;
   /// @brief Removes a guest; see SharedSession::take_back_seat.
   /// @param guest The guest.
   /// @return Nothing once the removal has begun.

@@ -139,6 +139,50 @@ auto Host::give_seat(const GuestId& guest, const GuestSeating& seating)
   return {};
 }
 
+auto Host::reseat(const GuestId& guest, const GuestSeating& seating)
+    -> Expected<void, Refusal> {
+  std::optional<SharedSession::Hosting::Seated> previous;
+  {
+    const platform::Lock lock{hosting_.mutex()};
+    if (!hosting_.live()) return unexpected(Refusal{Refusal::Kind::not_sharing});
+    auto* known = hosting_.row(guest);
+    if (known == nullptr)
+      return unexpected(Refusal{Refusal::Kind::internal});
+    previous = hosting_.take(guest);
+    if (previous && previous->joined) {
+      const auto prev_seat = previous->console.number();
+      machine_.source_unseated(prev_seat, surroundings_.now().now_us);
+      hosting_.queue(SharedSession::Event{
+          SharedSession::PlayerUnseated{guest, prev_seat}});
+    }
+    hosting_.seat_as(guest, seating);
+    if (seating.preferred && seating.preferred->is_first()) {
+      hosting_.set_shared_controls(guest, true);
+      if (known->player.grant) {
+        static_cast<void>(machine_.source_joined(
+            net::kakusan::SeatBinding{known->player.grant->number,
+                                      known->player.grant->generation},
+            controllers::SeatNumber::first(), surroundings_.now().now_us));
+        hosting_.queue(SharedSession::Event{
+            SharedSession::PlayerSeated{guest, controllers::SeatNumber::first()}});
+      }
+      hosting_.queue(SharedSession::Event{
+          SharedSession::PlayerChanged{hosting_.shown(known->player)}});
+    } else {
+      hosting_.set_shared_controls(guest, false);
+      if (known->player.grant) {
+        hosting_.queue(Joining{guest, *known->player.grant});
+      }
+      hosting_.queue(SharedSession::Event{
+          SharedSession::PlayerChanged{hosting_.shown(known->player)}});
+    }
+    drain();
+    wake();
+  }
+  previous.reset();
+  return {};
+}
+
 auto Host::take_back_seat(const GuestId& guest) -> Expected<void, Refusal> {
   const platform::Lock lock{hosting_.mutex()};
   if (!hosting_.live()) return unexpected(Refusal{Refusal::Kind::not_sharing});
@@ -481,12 +525,23 @@ void Host::deliver(SharedSession::Event event) {
 
 void Host::deliver(const Joining& joining) {
   std::optional<PlayerSummary> reserved;
+  bool shared_mode = false;
   {
     const platform::Lock lock{hosting_.mutex()};
     if (!hosting_.live()) return;
-    if (auto* session = hosting_.session()) {
-      const auto* known = hosting_.row(joining.guest);
-      const auto seating = known != nullptr ? known->seating : GuestSeating{};
+    const auto* known = hosting_.row(joining.guest);
+    const auto seating = known != nullptr ? known->seating : GuestSeating{};
+    if (seating.preferred && seating.preferred->is_first()) {
+      hosting_.set_shared_controls(joining.guest, true);
+      const auto joined = machine_.source_joined(
+          net::kakusan::SeatBinding{joining.grant.number, joining.grant.generation},
+          controllers::SeatNumber::first(), surroundings_.now().now_us);
+      drain();
+      if (joined) {
+        shared_mode = true;
+        if (known != nullptr) reserved = hosting_.shown(known->player);
+      }
+    } else if (auto* session = hosting_.session()) {
       auto seated =
           session->seat_guest({hosting_.next_guest_tag(), seating.controller,
                                seating.as, seating.preferred});
@@ -497,6 +552,12 @@ void Host::deliver(const Joining& joining) {
         reserved = hosting_.shown(known->player);
       }
     }
+  }
+  if (shared_mode) {
+    observer_.on_event(SharedSession::PlayerSeated{joining.guest, controllers::SeatNumber::first()});
+    if (reserved)
+      observer_.on_event(SharedSession::PlayerChanged{std::move(*reserved)});
+    return;
   }
   if (reserved)
     return observer_.on_event(
@@ -522,6 +583,10 @@ void Host::deliver(const Removal& removal) {
 
 void Host::deliver(const Input& input) {
   const platform::Lock lock{hosting_.mutex()};
+  if (hosting_.is_shared_controls(input.guest)) {
+    hosting_.update_shared_input(input.guest, input.state);
+    return;
+  }
   auto* found = hosting_.seat_of(input.guest);
   if (found != nullptr && found->joined)
     static_cast<void>(found->console.send(input.state));

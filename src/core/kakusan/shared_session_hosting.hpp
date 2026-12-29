@@ -49,6 +49,8 @@ class SharedSession::Hosting {
     PlayerSummary player;
     /// @brief How the host asked for them to be seated.
     GuestSeating seating{};
+    bool shared_controls = false;
+    std::optional<controllers::ControllerState> shared_state;
   };
 
   /// @brief A console seat held for a guest: being seated, or seated.
@@ -219,6 +221,10 @@ class SharedSession::Hosting {
   /// @param guest The guest.
   /// @param seating How to seat them.
   void seat_as(const GuestId& guest, const GuestSeating& seating);
+  void set_shared_controls(const GuestId& guest, bool enabled);
+  void update_shared_input(const GuestId& guest, const controllers::ControllerState& state);
+  auto is_shared_controls(const GuestId& guest) const -> bool;
+  auto merged_shared_input() const -> std::optional<controllers::ControllerState>;
   /// @brief Records a guest's device, tracking them if there is room.
   /// @param guest The guest.
   /// @param device Their identity key.
