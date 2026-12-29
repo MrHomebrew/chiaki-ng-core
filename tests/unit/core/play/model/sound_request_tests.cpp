@@ -14,11 +14,10 @@ using libchiaking::catalog::ServiceGeneration;
 using libchiaking::consoles::Generation;
 using libchiaking::play::SoundRequest;
 
-static_assert(SoundRequest::supports_3d_on_console(Generation::ps5));
-static_assert(!SoundRequest::supports_3d_on_console(Generation::ps4));
-static_assert(SoundRequest::supports_3d_on_cloud(ServiceGeneration::ps5_cloud));
-static_assert(
-    !SoundRequest::supports_3d_on_cloud(ServiceGeneration::old_service));
+static_assert(!SoundRequest::supports_3d(9));
+static_assert(!SoundRequest::supports_3d(12));
+static_assert(SoundRequest::supports_3d(15));
+static_assert(SoundRequest::supports_3d(25));
 
 TEST(SoundRequest, DefaultsToNoChannelsAndNoSurround) {
   EXPECT_EQ(SoundRequest{}.channels(), 0u);

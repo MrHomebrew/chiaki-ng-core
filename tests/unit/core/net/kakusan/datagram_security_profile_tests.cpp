@@ -10,6 +10,7 @@
 #include <openssl/err.h>
 #include <openssl/evp.h>
 #include <openssl/obj_mac.h>
+#include <openssl/opensslv.h>
 #include <openssl/ssl.h>
 #include <openssl/x509.h>
 #include <openssl/x509v3.h>
@@ -129,9 +130,16 @@ class RawPeerRig : public DatagramSecurityRig {
       const std::string text(comment_size, 'c');
       ASN1_IA5STRING* comment = ASN1_IA5STRING_new();
       EXPECT_NE(comment, nullptr);
+#if OPENSSL_VERSION_NUMBER >= 0x40100000L
+      EXPECT_EQ(ASN1_STRING_set1_data(
+                    comment, reinterpret_cast<const uint8_t*>(text.data()),
+                    text.size()),
+                1);
+#else
       EXPECT_EQ(
           ASN1_STRING_set(comment, text.data(), static_cast<int>(text.size())),
           1);
+#endif
       EXPECT_EQ(X509_add1_ext_i2d(certificate, NID_netscape_comment, comment, 0,
                                   X509V3_ADD_DEFAULT),
                 1);

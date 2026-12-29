@@ -1,5 +1,6 @@
 #include "src/core/play/adapters/session/console_commands.hpp"
 
+#include "libchiaking/detail/play/preferences.hpp"
 #include "src/core/net/transport/http/url.hpp"
 #include "src/core/play/adapters/links/link_driver.hpp"
 
@@ -202,6 +203,13 @@ auto ConsoleCommands::audio_3d_due() const noexcept -> bool {
 
 void ConsoleCommands::send_audio_3d(bool enabled, std::string_view reason) {
   audio_3d_pacing_.sent(clock_.now_microseconds());
+  if (const auto version = route_.driver().takion_version();
+      enabled && version && !SoundRequest::supports_3d(*version)) {
+    route_.log(platform::LogSeverity::info,
+               "audio 3d not sent (" + std::string{reason} + "): Takion " +
+                   std::to_string(*version) + " carries no 3D audio");
+    return;
+  }
   if (route_.venue() != Venue::cloud(catalog::ServiceGeneration::ps5_cloud)) {
     const std::array<std::byte, 1> profile{
         std::byte{enabled ? audio_3d_profile : stereo_profile}};

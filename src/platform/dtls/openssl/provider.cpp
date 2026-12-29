@@ -220,6 +220,8 @@ class OpenSslSecureDatagramSession final : public SecureDatagramSession {
   static constexpr std::size_t read_buffer_size = SSL3_RT_MAX_PLAIN_LENGTH;
   static constexpr int serial_bits = 127;
   static constexpr long certificate_backdate_s = 24L * 60L * 60L;
+  // Named, as OpenSSL 4 tests the curve for null and a literal there warns
+  static constexpr const char* identity_curve = "P-256";
   static constexpr long certificate_lifetime_s = 30L * 24L * 60L * 60L;
 
   class ErrorScope {
@@ -274,7 +276,7 @@ class OpenSslSecureDatagramSession final : public SecureDatagramSession {
 
   [[nodiscard]] auto adopt_identity(SSL_CTX* context)
       -> Expected<void, SecureDatagramError> {
-    const Pkey key{EVP_EC_gen("P-256")};
+    const Pkey key{EVP_EC_gen(identity_curve)};
     const Certificate owned{X509_new()};
     const Bn serial{BN_new()};
     if (!key || !owned || !serial)

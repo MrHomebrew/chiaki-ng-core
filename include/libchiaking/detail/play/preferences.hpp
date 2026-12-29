@@ -436,23 +436,18 @@ class SoundRequest {
     return fitted;
   }
 
-  /// @brief Reports whether a console of the given generation renders 3D audio.
-  ///
-  /// @param generation Generation of the console the session will run on.
-  /// @return True on a PS5, which renders 3D audio as binaural stereo; false
-  ///     on any other generation.
-  static constexpr auto supports_3d_on_console(
-      consoles::Generation generation) noexcept -> bool {
-    return generation == consoles::Generation::ps5;
-  }
+  /// @brief The lowest Takion version whose streams carry 3D audio.
+  static constexpr std::uint32_t audio_3d_takion_version = 15;
 
-  /// @brief Reports whether a cloud streaming service renders 3D audio.
+  /// @brief Reports whether a stream of the given Takion version carries 3D
+  /// audio, rendered by the console as binaural stereo.
   ///
-  /// @param service Generation of the cloud service the session will run on.
-  /// @return True on a PS5 cloud service; false on older services.
-  static constexpr auto supports_3d_on_cloud(
-      catalog::ServiceGeneration service) noexcept -> bool {
-    return service == catalog::ServiceGeneration::ps5_cloud;
+  /// @param takion_version Takion version the stream runs at.
+  /// @return True from audio_3d_takion_version on. PS4 consoles and PS Now
+  ///     never run that high, and a PS5 held to an older version goes without.
+  static constexpr auto supports_3d(std::uint32_t takion_version) noexcept
+      -> bool {
+    return takion_version >= audio_3d_takion_version;
   }
 
   /// @brief Compares the requested channel counts, ceilings, controller

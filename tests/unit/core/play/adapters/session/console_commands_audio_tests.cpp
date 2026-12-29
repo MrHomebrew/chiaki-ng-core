@@ -51,6 +51,23 @@ TEST(ConsoleAudio3d, IsRequestedWhenTheStreamIsReadyAndOnALiveToggle) {
   EXPECT_EQ(console.session().count("audio_state"), 3U);
 }
 
+TEST(ConsoleAudio3d, IsSentOnlyFromTakion15) {
+  ConsoleRig console{ConsoleRig::Venue::home()};
+  console.session().version = 12;
+  EXPECT_TRUE(console.commands().set_audio_3d(true));
+  console.streaming();
+  console.commands().observe(remote_play::event::StreamInfoReady{});
+  EXPECT_EQ(console.session().count("audio_state"), 0U);
+  EXPECT_EQ(console.logged("audio 3d not sent (stream ready): Takion 12 "
+                           "carries no 3D audio"),
+            1U);
+
+  console.session().version = 15;
+  console.commands().audio_profile_changed();
+  EXPECT_EQ(console.session().count("audio_state"), 1U);
+  EXPECT_EQ(console.session().audio_state, bytes_of({4}));
+}
+
 TEST(ConsoleAudio3d, IsOnlyRememberedBeforeTheConsoleRuns) {
   ConsoleRig idle{ConsoleRig::cloud(), false};
   EXPECT_TRUE(idle.commands().set_audio_3d(true));
