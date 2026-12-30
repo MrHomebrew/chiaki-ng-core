@@ -293,11 +293,24 @@ struct BandwidthPolicy {
   std::uint32_t minimum_step_kbps{1000};
   /// @brief Pause between a failed round and the next; zero or positive.
   std::chrono::milliseconds retry_delay{500};
+  /// @brief Longest the whole test may take from its first round; a repeat
+  /// that would end later is skipped. 0 means no limit.
+  std::chrono::milliseconds time_budget{0};
   /// @brief Extra time after a round's duration to wait for the far end's
   /// report; positive.
   std::chrono::milliseconds reply_grace{1000};
   /// @brief Rounds allowed in all, the preliminary one included; at least 2.
   std::uint32_t maximum_rounds{5};
+  /// @brief Whether a round with acceptable loss reports the rate that
+  /// arrived instead of the rate asked for. A console sends a little less
+  /// than asked, and tops out near 57 Mbps.
+  bool report_received_rate{false};
+  /// @brief Whether, when reporting the received rate, a round that lost
+  /// packets or delivered under three quarters of its rate is run once more
+  /// at the same rate and the better of the two reported, so one dip does
+  /// not count. Replaces stepping down. Needs a round to spare under
+  /// `maximum_rounds`.
+  bool confirm_shortfall{false};
   /// @brief Compares every field.
   ///
   /// @return Whether both policies are the same.
@@ -404,14 +417,23 @@ struct RttStatistics {
 /// @brief What a bandwidth measurement found.
 struct BandwidthMeasurement {
   /// @brief Usable downstream rate, in kilobits per second: the requested
-  /// rate when loss was acceptable, otherwise the rate actually received,
-  /// capped at the requested one.
+  /// rate when loss was acceptable, unless the policy reports the received
+  /// rate; otherwise the rate actually received, capped at the requested one.
   std::uint32_t kbps{};
   /// @brief Fraction of the far end's packets that did not arrive, 0 to 1;
   /// zero when the far end did not report a count.
   double loss{};
   /// @brief Rate the final round asked for, in kilobits per second.
   std::uint32_t requested_kbps{};
+  /// @brief Rate the first main round asked for, in kilobits per second,
+  /// before any step down after loss; 0 when not known.
+  std::uint32_t target_kbps{};
+  /// @brief Main rounds run, a repeat included; the short first round is not
+  /// counted.
+  std::uint32_t main_rounds{};
+  /// @brief Whether a repeat was wanted but skipped because it would have
+  /// run past the time budget.
+  bool repeat_skipped{};
   /// @brief Compares every field.
   ///
   /// @return Whether both measurements are the same.

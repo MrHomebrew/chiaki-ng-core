@@ -546,6 +546,11 @@ class ActiveStream {
   /// @return The version; empty before it is known.
   auto committed_takion_version() const noexcept
       -> std::optional<std::uint32_t>;
+  /// @brief Reads the bitrate the launch asked the console for, after any
+  /// lowering by the bandwidth test.
+  ///
+  /// @return The bitrate in kilobits per second; empty before it is known.
+  auto started_bitrate_kbps() const noexcept -> std::optional<std::uint32_t>;
 
   /// @brief Fails the stream: records the explained failure, releases the
   /// route, emits the failure.

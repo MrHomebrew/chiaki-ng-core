@@ -816,6 +816,12 @@ ActiveSession::ActiveSession(ActiveHandshake handshake,
       pads_(feedback_events_, control_profile.controller_type) {
   diagnostics_.declared_bandwidth_kbps =
       control_profile.declared_bandwidth_kbps.value_or(0);
+  diagnostics_.measured_bandwidth_kbps =
+      control_profile.measured_bandwidth_kbps;
+  diagnostics_.measured_loss = control_profile.measured_loss;
+  diagnostics_.measured_rounds = control_profile.measured_rounds;
+  diagnostics_.measured_repeat_skipped =
+      control_profile.measured_repeat_skipped;
 }
 
 ActiveSession::~ActiveSession() { takion_.reset(); }

@@ -69,6 +69,8 @@ class StreamExchange {
     config.video.width = 1920;
     config.video.height = 1080;
     config.video.bitrate_kbps = 15000;
+    // The scripted console does not answer the bandwidth test
+    config.tuning.test_bandwidth = false;
     config.codec =
         ps5_ ? remote_play::VideoCodec::h264 : remote_play::VideoCodec::h265;
     auto connected =

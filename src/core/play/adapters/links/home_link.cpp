@@ -902,6 +902,8 @@ class HomeLink final : public Link, private ActiveStream::Owner {
                                     rp::StreamFailure::pipeline_failed);
     }
     if (auto reported = carry_out_progress(); !reported) return reported;
+    if (const auto started = stream_.started_bitrate_kbps(); launch_ && started)
+      launch_->bitrate_kbps = *started;
     if (const auto ready =
             stream_.stream_when_ready(launch_, "local stage: streaming ready");
         !ready)

@@ -461,6 +461,8 @@ struct SessionTuning {
   takion::SourceTap* source_tap{};
   /// @brief Whether to negotiate the Takion version with the console.
   bool negotiate_takion_version{};
+  /// @brief Whether a PS5 stream tests the bandwidth before it starts.
+  bool test_bandwidth{true};
   /// @brief The audio channels to ask for (0, 2, 6, 8 or 12; 0 for the
   /// default).
   std::uint64_t requested_audio_channels{};

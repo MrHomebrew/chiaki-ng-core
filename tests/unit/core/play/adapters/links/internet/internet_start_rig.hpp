@@ -118,6 +118,8 @@ class ScriptedConsole {
                     std::byte{5}, std::byte{6}, std::byte{7}, std::byte{8}}));
     config.host = "127.0.0.1";
     config.console.target = remote_play::RegistrationTarget::ps5_1;
+    // The scripted console does not answer the bandwidth test
+    config.tuning.test_bandwidth = false;
     return config;
   }
 

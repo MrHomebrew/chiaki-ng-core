@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -101,6 +102,67 @@ TEST_F(LocalStartControlProfile, DeclaresTheBitrateToAPs5Only) {
       remote_play::RegistrationTarget::ps4_10, picture(60, 40000)));
   EXPECT_FALSE(LocalStart::declared_bandwidth_kbps(
       static_cast<remote_play::RegistrationTarget>(0xff), picture(60, 40000)));
+}
+
+TEST_F(LocalStartControlProfile, TestsABandwidthOfUpTo50MbpsBeforeAPs5Stream) {
+  using remote_play::LocalStart;
+  const auto policy = LocalStart::bandwidth_test(
+      remote_play::RegistrationTarget::ps5_1,
+      remote_play::LaunchSpecVideo{1920, 1080, 60, 250000});
+  ASSERT_TRUE(policy);
+  EXPECT_EQ(policy->target_kbps, 50000U);
+  EXPECT_EQ(policy->fps, 60U);
+  EXPECT_EQ(policy->maximum_rounds, 3U);
+  EXPECT_TRUE(policy->report_received_rate);
+  EXPECT_TRUE(policy->confirm_shortfall);
+  EXPECT_EQ(policy->preliminary_duration, std::chrono::milliseconds{500});
+  EXPECT_EQ(policy->duration, std::chrono::milliseconds{2000});
+  EXPECT_EQ(policy->reply_grace, std::chrono::milliseconds{500});
+  EXPECT_EQ(policy->retry_delay, std::chrono::milliseconds{250});
+  EXPECT_EQ(policy->time_budget, std::chrono::milliseconds{6500});
+  const auto slow = LocalStart::bandwidth_test(
+      remote_play::RegistrationTarget::ps5_1,
+      remote_play::LaunchSpecVideo{1280, 720, 30, 10000});
+  ASSERT_TRUE(slow);
+  EXPECT_EQ(slow->target_kbps, 10000U);
+  EXPECT_EQ(slow->fps, 30U);
+  EXPECT_FALSE(LocalStart::bandwidth_test(
+      remote_play::RegistrationTarget::ps4_10,
+      remote_play::LaunchSpecVideo{1920, 1080, 60, 15000}));
+  EXPECT_FALSE(LocalStart::bandwidth_test(
+      remote_play::RegistrationTarget::ps5_1,
+      remote_play::LaunchSpecVideo{1920, 1080, 60, 0}));
+}
+
+TEST_F(LocalStartControlProfile, StartsLowerOnlyOnAClearlySlowLink) {
+  using remote_play::LocalStart;
+  const auto measured = [](std::uint32_t kbps, std::uint32_t asked) {
+    return std::optional{
+        libchiaking::net::protocol::senkusha::BandwidthMeasurement{kbps, 0.0,
+                                                                   asked}};
+  };
+  EXPECT_EQ(LocalStart::fitted_bitrate_kbps(250000, std::nullopt), 250000U);
+  EXPECT_EQ(LocalStart::fitted_bitrate_kbps(250000, measured(48000, 50000)),
+            250000U);
+  EXPECT_EQ(LocalStart::fitted_bitrate_kbps(250000, measured(37500, 50000)),
+            250000U);
+  EXPECT_EQ(LocalStart::fitted_bitrate_kbps(250000, measured(37000, 50000)),
+            37000U);
+  EXPECT_EQ(LocalStart::fitted_bitrate_kbps(15000, measured(9000, 15000)),
+            9000U);
+  EXPECT_EQ(LocalStart::fitted_bitrate_kbps(15000, measured(0, 15000)), 15000U);
+  EXPECT_EQ(LocalStart::fitted_bitrate_kbps(250000, measured(2000, 50000)),
+            5000U);
+  EXPECT_EQ(LocalStart::fitted_bitrate_kbps(3000, measured(1000, 3000)), 3000U);
+}
+
+TEST_F(LocalStartControlProfile, StartsLowerAfterTheTestStepsDownFromLoss) {
+  // A 15 Mbps link, 50 requested: the 50 Mbps round loses most of its
+  // packets, and the stepped down round at 15 arrives almost whole
+  const libchiaking::net::protocol::senkusha::BandwidthMeasurement measured{
+      14400, 0.01, 15000, 50000};
+  EXPECT_EQ(remote_play::LocalStart::fitted_bitrate_kbps(50000, measured),
+            14400U);
 }
 
 class LocalStartActive : public LocalPrepareRig {

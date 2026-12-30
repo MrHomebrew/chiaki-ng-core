@@ -31,6 +31,7 @@ auto LinkPreferences::tuning(const DeveloperTuning& developer,
   tuning.takion_version_override = developer.protocol_version().value_or(0);
   tuning.packet_loss_max = developer.packet_loss_max();
   tuning.negotiate_takion_version = developer.negotiates_protocol_version();
+  tuning.test_bandwidth = developer.tests_bandwidth();
   tuning.requested_audio_channels = sound.channels();
   tuning.max_audio_channels = sound.ceiling();
   tuning.controller_speaker = sound.wants_controller_speaker();

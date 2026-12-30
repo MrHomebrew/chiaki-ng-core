@@ -770,6 +770,8 @@ class CtrlFeatureRig {
     config.route.remote = calibration_peer_->local_endpoint().value();
     config.route.dont_fragment = remote_play::DontFragmentPolicy::disabled;
     config.active_stream_port = active_peer_->local_endpoint().value().port;
+    // The scripted console does not answer the bandwidth test
+    config.tuning.test_bandwidth = false;
     auto made =
         play::HomeLinkConfiguration::link(std::move(config), providers_);
     ASSERT_TRUE(made);

@@ -253,6 +253,16 @@ class LocalCalibratedPipeline {
       -> std::optional<std::uint32_t> {
     return active_ ? active_->committed_takion_version() : std::nullopt;
   }
+  /// @brief The bitrate the launch asked the console for, after any lowering
+  /// by the bandwidth test.
+  ///
+  /// @return The bitrate in kilobits per second, or nothing before the
+  ///     session starts.
+  auto started_bitrate_kbps() const noexcept -> std::optional<std::uint32_t> {
+    if (!active_ || active_->control_profile().started_bitrate_kbps == 0)
+      return std::nullopt;
+    return active_->control_profile().started_bitrate_kbps;
+  }
   /// @brief Why the active session failed.
   ///
   /// @return The failure, or nothing.
@@ -430,6 +440,34 @@ class LocalStart {
   [[nodiscard]] static auto declared_bandwidth_kbps(
       RegistrationTarget target, const LaunchSpecVideo& video) noexcept
       -> std::optional<std::uint32_t>;
+
+  /// @brief The bandwidth test a calibration runs before a PS5 stream: one
+  /// round at the requested bitrate, at most 50 Mbps, after the short check
+  /// that the console answers, and a second one at the same rate when the
+  /// first falls short or loses packets.
+  ///
+  /// @param target The console variant.
+  /// @param video The requested picture.
+  /// @return The policy, or nothing for a PS4, an unknown variant or no
+  ///     bitrate, whose calibration runs no bandwidth test.
+  [[nodiscard]] static auto bandwidth_test(
+      RegistrationTarget target, const LaunchSpecVideo& video) noexcept
+      -> std::optional<senkusha::BandwidthPolicy>;
+
+  /// @brief The bitrate a stream starts at after the bandwidth test.
+  ///
+  /// A link that delivered at least 75% of the rate the test set out to
+  /// check keeps the requested bitrate; a slower one starts at the rate it
+  /// delivered, never above the requested one nor below 5 Mbps.
+  ///
+  /// @param requested_kbps The requested bitrate.
+  /// @param measured What the test found; nothing when it did not run or
+  ///     found nothing.
+  /// @return The bitrate in kilobits per second.
+  [[nodiscard]] static auto fitted_bitrate_kbps(
+      std::uint32_t requested_kbps,
+      const std::optional<senkusha::BandwidthMeasurement>& measured) noexcept
+      -> std::uint32_t;
 
   /// @brief Prepares the BIG contents and starts the active session.
   ///
