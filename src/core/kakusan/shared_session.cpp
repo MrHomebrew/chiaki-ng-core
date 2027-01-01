@@ -1,7 +1,6 @@
 #include "src/core/kakusan/shared_session_hosting.hpp"
 
 #include <algorithm>
-#include <cstdlib>
 
 namespace libchiaking::kakusan {
 
@@ -38,6 +37,7 @@ void SharedSession::Hosting::never_began() noexcept {
 
 auto SharedSession::Hosting::leave_session() -> std::vector<Seated> {
   session_ = nullptr;
+  shared_controls_ = {};
   return std::exchange(seated_, {});
 }
 
@@ -48,6 +48,7 @@ auto SharedSession::Hosting::close() -> std::optional<Closed> {
   live_ = false;
   closed.sharing = std::exchange(sharing_, std::nullopt);
   closed.seated = std::exchange(seated_, {});
+  shared_controls_ = {};
   session_ = nullptr;
   tracked_.clear();
   tracked_overflow_ = false;
@@ -70,63 +71,10 @@ auto SharedSession::Hosting::row(const GuestId& guest) -> Tracked* {
 
 void SharedSession::Hosting::seat_as(const GuestId& guest,
                                      const GuestSeating& seating) {
-  if (auto* known = row(guest)) {
+  if (auto* known = row(guest))
     known->seating = seating;
-    if (!seating.preferred || !seating.preferred->is_first()) {
-      known->shared_controls = false;
-      known->shared_state.reset();
-    }
-  } else if (tracked_.size() < pacing_.tracked_players) {
+  else if (tracked_.size() < pacing_.tracked_players)
     tracked_.push_back(Tracked{PlayerSummary{guest}, seating});
-  }
-}
-
-void SharedSession::Hosting::set_shared_controls(const GuestId& guest, bool enabled) {
-  if (auto* known = row(guest)) {
-    known->shared_controls = enabled;
-    if (!enabled) known->shared_state.reset();
-  }
-}
-
-void SharedSession::Hosting::update_shared_input(
-    const GuestId& guest, const controllers::ControllerState& state) {
-  if (auto* known = row(guest); known != nullptr && known->shared_controls)
-    known->shared_state = state;
-}
-
-auto SharedSession::Hosting::is_shared_controls(const GuestId& guest) const -> bool {
-  const auto found = std::ranges::find_if(tracked_, [&guest](const Tracked& t) {
-    return t.player.guest == guest;
-  });
-  return found != tracked_.end() && found->shared_controls;
-}
-
-auto SharedSession::Hosting::merged_shared_input() const
-    -> std::optional<controllers::ControllerState> {
-  std::optional<controllers::ControllerState> merged;
-  for (const auto& tracked : tracked_) {
-    if (!tracked.shared_controls || !tracked.shared_state) continue;
-    const auto& src = *tracked.shared_state;
-    if (!merged) {
-      merged = src;
-      continue;
-    }
-    merged->buttons |= src.buttons;
-    if (src.l2 > merged->l2) merged->l2 = src.l2;
-    if (src.r2 > merged->r2) merged->r2 = src.r2;
-    if (std::abs(static_cast<int>(src.left_x)) > std::abs(static_cast<int>(merged->left_x)))
-      merged->left_x = src.left_x;
-    if (std::abs(static_cast<int>(src.left_y)) > std::abs(static_cast<int>(merged->left_y)))
-      merged->left_y = src.left_y;
-    if (std::abs(static_cast<int>(src.right_x)) > std::abs(static_cast<int>(merged->right_x)))
-      merged->right_x = src.right_x;
-    if (std::abs(static_cast<int>(src.right_y)) > std::abs(static_cast<int>(merged->right_y)))
-      merged->right_y = src.right_y;
-    for (std::size_t i = 0; i < src.touches.size(); ++i) {
-      if (src.touches[i].id >= 0) merged->touches[i] = src.touches[i];
-    }
-  }
-  return merged;
 }
 
 void SharedSession::Hosting::identified(const GuestId& guest,
@@ -160,11 +108,8 @@ auto SharedSession::Hosting::changed(PlayerSummary player) -> PlayerSummary {
 
 auto SharedSession::Hosting::shown(PlayerSummary player) const
     -> PlayerSummary {
-  if (is_shared_controls(player.guest)) {
+  if (shared_controls_.holds(player.guest))
     player.console_seat = controllers::SeatNumber::first();
-    player.reserved_seat = controllers::SeatNumber::first();
-    return player;
-  }
   const auto found = std::ranges::find(seated_, player.guest, &Seated::guest);
   if (found == seated_.end()) return player;
   if (found->joined) {
@@ -292,7 +237,7 @@ auto SharedSession::give_seat(const GuestId& guest, GuestSeating seating)
   return hosting_->host().give_seat(guest, seating);
 }
 
-auto SharedSession::reseat(const GuestId& guest, GuestSeating seating)
+auto SharedSession::reseat(const GuestId& guest, const GuestSeating& seating)
     -> Expected<void, Refusal> {
   return hosting_->host().reseat(guest, seating);
 }
@@ -300,8 +245,7 @@ auto SharedSession::reseat(const GuestId& guest, GuestSeating seating)
 auto SharedSession::shared_controller_state() const
     -> std::optional<controllers::ControllerState> {
   const platform::Lock lock{hosting_->mutex()};
-  if (!hosting_->live()) return std::nullopt;
-  return hosting_->merged_shared_input();
+  return hosting_->shared_controls().merged();
 }
 
 auto SharedSession::take_back_seat(const GuestId& guest)

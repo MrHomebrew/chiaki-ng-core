@@ -9,6 +9,7 @@
 #include "src/core/kakusan/adapters/pump_gate.hpp"
 #include "src/core/kakusan/adapters/shared_session/shared_session_core.hpp"
 #include "src/core/kakusan/kakusan_core.hpp"
+#include "src/core/kakusan/model/shared_controls.hpp"
 #include "src/core/kakusan/usecases/host.hpp"
 
 #include <atomic>
@@ -49,8 +50,6 @@ class SharedSession::Hosting {
     PlayerSummary player;
     /// @brief How the host asked for them to be seated.
     GuestSeating seating{};
-    bool shared_controls = false;
-    std::optional<controllers::ControllerState> shared_state;
   };
 
   /// @brief A console seat held for a guest: being seated, or seated.
@@ -221,10 +220,6 @@ class SharedSession::Hosting {
   /// @param guest The guest.
   /// @param seating How to seat them.
   void seat_as(const GuestId& guest, const GuestSeating& seating);
-  void set_shared_controls(const GuestId& guest, bool enabled);
-  void update_shared_input(const GuestId& guest, const controllers::ControllerState& state);
-  auto is_shared_controls(const GuestId& guest) const -> bool;
-  auto merged_shared_input() const -> std::optional<controllers::ControllerState>;
   /// @brief Records a guest's device, tracking them if there is room.
   /// @param guest The guest.
   /// @param device Their identity key.
@@ -296,6 +291,11 @@ class SharedSession::Hosting {
   /// @param guest The guest.
   /// @return The entry, to destroy outside the lock, or nothing.
   auto take(const GuestId& guest) -> std::optional<Seated>;
+  /// @brief The guests sharing the host's controls. Use with mutex() held.
+  /// @return The guests and their input.
+  auto shared_controls() noexcept -> SharedControls& {
+    return shared_controls_;
+  }
 
  private:
   /// @brief Removes one entry from the seats held.
@@ -332,6 +332,8 @@ class SharedSession::Hosting {
   std::vector<Tracked> tracked_;
   /// @brief The console seats held for guests.
   std::vector<Seated> seated_;
+  /// @brief The guests sharing the host's controls.
+  SharedControls shared_controls_;
   /// @brief The last guest tag drawn.
   std::uint64_t guest_tags_{};
   /// @brief Whether a guest could not be tracked for want of room.
