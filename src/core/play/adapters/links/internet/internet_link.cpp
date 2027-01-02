@@ -710,8 +710,10 @@ class InternetLink final : public Link,
     if (progress == ActiveStream::Progress::failed)
       return fail(rp::StreamError::pipeline_failed,
                   rp::StreamFailure::pipeline_failed);
-    const auto launch = rp::LocalStart::effective_launch(
+    auto launch = rp::LocalStart::effective_launch(
         video_selection_.value_or(requested_video()));
+    if (const auto started = stream_.started_bitrate_kbps())
+      launch.bitrate_kbps = *started;
     if (const auto ready = stream_.stream_when_ready(launch); !ready)
       return fail(rp::StreamError::pipeline_failed,
                   rp::StreamFailure::pipeline_failed);

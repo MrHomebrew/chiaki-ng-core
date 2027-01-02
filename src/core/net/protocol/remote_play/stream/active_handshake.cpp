@@ -128,13 +128,15 @@ ActiveHandshake::ActiveHandshake(
     PreparedEcdh prepared, takion::WireProfile profile,
     std::shared_ptr<const SecretString> session_key,
     SealedLaunchSpecs launch_specs, BangSessionKeyPolicy session_key_policy,
-    std::vector<std::uint32_t> negotiable_versions)
+    std::vector<std::uint32_t> negotiable_versions,
+    std::optional<std::uint32_t> declared_bandwidth_kbps)
     : prepared_(std::move(prepared)),
       profile_(profile),
       negotiable_versions_(std::move(negotiable_versions)),
       session_key_(std::move(session_key)),
       launch_specs_(std::move(launch_specs)),
       session_key_policy_(session_key_policy),
+      declared_bandwidth_kbps_(declared_bandwidth_kbps),
       lifecycle_(std::make_unique<active_handshake_lifecycle::Lifecycle>()) {}
 
 auto ActiveHandshake::sent_session_key() const noexcept -> std::string_view {
@@ -260,7 +262,8 @@ auto ActiveHandshake::on_stream_info_validated(ValidatedStreamInfo info)
   return ReadyAction{
       std::move(info),
       takion::SendControl{
-          takion::ControlMessage{takion::StreamInfoAcknowledgement{}},
+          takion::ControlMessage{
+              takion::StreamInfoAcknowledgement{declared_bandwidth_kbps_}},
           std::nullopt}};
 }
 

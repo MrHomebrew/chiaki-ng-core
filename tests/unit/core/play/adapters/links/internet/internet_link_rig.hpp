@@ -333,6 +333,8 @@ class ScriptedRemote {
     config.user = SignedInPlayer::fresh_for_remote_play();
     config.host = "127.0.0.1";
     config.console.target = target;
+    // The scripted console does not answer the bandwidth test
+    config.tuning.test_bandwidth = false;
     return config;
   }
 
@@ -462,8 +464,8 @@ class RemoteCtrlRig {
         session(), channel_, crypto_, target, pin_notified);
     const bool notified =
         pin_notified ||
-        (progress &&
-         progress.value() == internet::remote_ctrl::EffectProgress::pin_required);
+        (progress && progress.value() ==
+                         internet::remote_ctrl::EffectProgress::pin_required);
     return Stepped{std::move(progress), notified};
   }
 

@@ -537,6 +537,13 @@ class Client::Impl {
   }
 
   void handle_takion_event(const takion::client_event::EncodedVideo& value) {
+    // A console sends its test frames in the version 7 layout, which arrive
+    // here instead of as units
+    if (lifecycle_.state() == State::measuring_bandwidth) {
+      if (bandwidth_test_)
+        bandwidth_test_->packet(clock_.now_microseconds(), value.bytes.size());
+      return;
+    }
     const auto& inbound = measurement_.inbound_mtu;
     if (lifecycle_.state() != State::measuring_inbound_mtu || !inbound ||
         !inbound->attempt())

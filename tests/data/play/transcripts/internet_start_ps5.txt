@@ -139,10 +139,10 @@ udp socket 2 send to 127.0.0.1:9999 takion control data channel=1 bytes=1404 fnv
 udp socket 2 send to 127.0.0.1:9999 takion control data channel=1 bytes=67 fnv1a64=582928caf82d8969
 udp socket 2 send to 127.0.0.1:9999 takion control data-ack bytes=29 fnv1a64=741282ad7d56053b
 udp socket 2 send to 127.0.0.1:9999 takion control data-ack bytes=29 fnv1a64=abd70ee99aecef82
-udp socket 2 send to 127.0.0.1:9999 takion control data channel=9 bytes=28 fnv1a64=617733fabdb8b4a3
-udp socket 2 send to 127.0.0.1:9999 takion control data channel=1 bytes=35 fnv1a64=a34f538a514347de
-udp socket 2 send to 127.0.0.1:9999 takion control data channel=1 bytes=46 fnv1a64=2a0c4aa19133f40a
-udp socket 2 send to 127.0.0.1:9999 takion control data channel=1 bytes=52 fnv1a64=e7f992b6e43defbd
+udp socket 2 send to 127.0.0.1:9999 takion control data channel=9 bytes=34 fnv1a64=9634261e62b25970
+udp socket 2 send to 127.0.0.1:9999 takion control data channel=1 bytes=35 fnv1a64=104f0feb459be60a
+udp socket 2 send to 127.0.0.1:9999 takion control data channel=1 bytes=46 fnv1a64=4685e8593c842eb6
+udp socket 2 send to 127.0.0.1:9999 takion control data channel=1 bytes=52 fnv1a64=118a316f466df451
 udp socket 2 close
 udp socket 1 close
 http #20 DELETE https://web.np.playstation.com/api/sessionManager/v1/remotePlaySessions/<session-id len=36>/members/me

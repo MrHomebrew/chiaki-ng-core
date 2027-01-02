@@ -361,12 +361,19 @@ struct StreamInfo {
 };
 
 /// @brief STREAMINFOACK, sent on channel 9 once STREAMINFO is accepted.
+///
+/// It may carry the bandwidth the client can take, which the console uses as
+/// its encoder's starting target; without it the acknowledgement is empty.
 struct StreamInfoAcknowledgement {
-  /// @brief Compares two acknowledgements.
+  /// @brief The bandwidth the client can take, in kilobits per second.
+  std::optional<std::uint32_t> bandwidth_kbps;
+  /// @brief The share of packets lost on the way to the client, 0 to 1.
+  std::optional<double> loss;
+
+  /// @brief Compares every field.
   ///
-  /// @return Always true.
-  constexpr bool operator==(const StreamInfoAcknowledgement&) const noexcept =
-      default;
+  /// @return Whether both are the same.
+  bool operator==(const StreamInfoAcknowledgement&) const = default;
 };
 
 /// @brief Senkusha ECHO_COMMAND: switch the far end's probe echo on or off.

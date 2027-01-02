@@ -1,5 +1,5 @@
-#include "tests/unit/core/net/protocol/remote_play/stream/active_handshake_rig.hpp"
 #include "tests/support/crypto/refusing.hpp"
+#include "tests/unit/core/net/protocol/remote_play/stream/active_handshake_rig.hpp"
 
 #include <gtest/gtest.h>
 
@@ -31,10 +31,24 @@ TEST_F(ActiveHandshakeStreamInfo, AValidatedStreamInfoMakesTheHandshakeReady) {
   auto ready = accepted.on_stream_info_validated(std::move(parsed.value()));
   ASSERT_TRUE(ready);
   EXPECT_EQ(accepted.state(), remote_play::ActiveHandshakeState::ready);
-  EXPECT_TRUE(std::holds_alternative<takion::StreamInfoAcknowledgement>(
-      ready.value().ack.message));
+  EXPECT_EQ(ready.value().ack.message,
+            takion::ControlMessage{takion::StreamInfoAcknowledgement{}});
   EXPECT_FALSE(
       accepted.on_stream_info(ActiveHandshakeRig::stream_info_with_width(640)));
+}
+
+TEST_F(ActiveHandshakeStreamInfo, TheAcknowledgementDeclaresTheGivenBandwidth) {
+  auto accepted =
+      ActiveHandshakeRig::awaiting_stream_info(provider, key, 120000);
+  auto info =
+      accepted.on_stream_info(ActiveHandshakeRig::stream_info_with_width(1920));
+  ASSERT_TRUE(info);
+  auto parsed = remote_play::StreamInfoCodec::validate(std::move(*info));
+  ASSERT_TRUE(parsed);
+  auto ready = accepted.on_stream_info_validated(std::move(parsed.value()));
+  ASSERT_TRUE(ready);
+  const takion::StreamInfoAcknowledgement declared{120000, std::nullopt};
+  EXPECT_EQ(ready.value().ack.message, takion::ControlMessage{declared});
 }
 
 TEST_F(ActiveHandshakeStreamInfo, AnInvalidAudioHeaderFailsTheHandshake) {

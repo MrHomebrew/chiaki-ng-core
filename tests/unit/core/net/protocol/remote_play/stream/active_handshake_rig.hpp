@@ -178,11 +178,18 @@ class ActiveHandshakeRig {
     return result;
   }
 
-  static auto owner(std::uint32_t version) -> remote_play::ActiveHandshake {
+  static auto owner(std::uint32_t version,
+                    std::optional<std::uint32_t> declared_bandwidth_kbps =
+                        std::nullopt) -> remote_play::ActiveHandshake {
     const auto profile = takion::resolve_takion_wire_profile(version);
     EXPECT_TRUE(profile) << "version " << version;
-    return {prepared(curve_for(version)), profile.value(), secret("session-id"),
-            secret("launch-spec")};
+    return {prepared(curve_for(version)),
+            profile.value(),
+            secret("session-id"),
+            secret("launch-spec"),
+            remote_play::BangSessionKeyPolicy::required,
+            {},
+            declared_bandwidth_kbps};
   }
 
   static auto committed(unsigned* sequence) -> remote_play::ActiveHandshake {
@@ -208,10 +215,11 @@ class ActiveHandshakeRig {
     return info;
   }
 
-  static auto awaiting_stream_info(takion::CryptoProvider& provider,
-                                   std::span<const std::byte> key)
+  static auto awaiting_stream_info(
+      takion::CryptoProvider& provider, std::span<const std::byte> key,
+      std::optional<std::uint32_t> declared_bandwidth_kbps = std::nullopt)
       -> remote_play::ActiveHandshake {
-    auto owner_value = owner(12);
+    auto owner_value = owner(12, declared_bandwidth_kbps);
     owner_value.on_connected();
     EXPECT_TRUE(owner_value.on_profile_committed(12));
     EXPECT_TRUE(owner_value.on_bang(takion::Bang{}));

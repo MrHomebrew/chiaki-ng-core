@@ -328,8 +328,7 @@ void ActiveStream::record_play_time_left(
 void ActiveStream::record_unrecognised(
     const rp::UnrecognisedMessage& message) noexcept {
   try {
-    if (!platform_.supplies(platform::PlatformCapability::diagnostics))
-      return;
+    if (!platform_.supplies(platform::PlatformCapability::diagnostics)) return;
     auto& diagnostics = platform_.diagnostics();
     constexpr std::size_t shown_bytes = 256;
     constexpr std::size_t shown_metadata = 200;
@@ -349,10 +348,9 @@ void ActiveStream::record_unrecognised(
       return;
     }
     if (message.kind == rp::UnrecognisedMessage::Kind::generic_data_outcome) {
-      diagnostics.write(
-          {platform::LogSeverity::debug,
-           std::format("stream: sent generic data transfer {} {}", message.type,
-                       message.metadata)});
+      diagnostics.write({platform::LogSeverity::debug,
+                         std::format("stream: sent generic data transfer {} {}",
+                                     message.type, message.metadata)});
       return;
     }
     if (message.kind == rp::UnrecognisedMessage::Kind::deep_link) {
@@ -651,6 +649,19 @@ auto ActiveStream::committed_takion_version() const noexcept
   if (const auto* held =
           std::get_if<std::unique_ptr<rp::ActiveSession>>(&media_))
     return (*held)->committed_takion_version();
+  return std::nullopt;
+}
+
+auto ActiveStream::started_bitrate_kbps() const noexcept
+    -> std::optional<std::uint32_t> {
+  if (const auto* held =
+          std::get_if<std::unique_ptr<rp::LocalCalibratedPipeline>>(&media_))
+    return (*held)->started_bitrate_kbps();
+  if (const auto* held =
+          std::get_if<std::unique_ptr<rp::ActiveSession>>(&media_)) {
+    const auto started = (*held)->control_profile().started_bitrate_kbps;
+    if (started != 0) return started;
+  }
   return std::nullopt;
 }
 

@@ -86,7 +86,11 @@ typedef enum _tkproto_ClientMetric_Category: uint32_t {
     tkproto_ClientMetric_Category_AUDIO_SUBMITTODECODER = 17,
     tkproto_ClientMetric_Category_AUDIO_DECODE = 18,
     tkproto_ClientMetric_Category_AUDIO_BUFFERCOPY = 19,
-    tkproto_ClientMetric_Category_AUDIO_RENDER = 20
+    tkproto_ClientMetric_Category_AUDIO_RENDER = 20,
+    tkproto_ClientMetric_Category_PING_TIME = 21,
+    tkproto_ClientMetric_Category_VIDEO_FRAME_ARRIVAL_TIME = 22,
+    tkproto_ClientMetric_Category_VIDEO_VSYNC_MISS = 23,
+    tkproto_ClientMetric_Category_PLATFORM = 24
 } tkproto_ClientMetric_Category;
 
 typedef enum _tkproto_HeaderRequestPayload_HeaderType: uint32_t {
@@ -140,7 +144,8 @@ typedef enum _tkproto_MicInfoPayload_MicInfoType: uint32_t {
 typedef enum _tkproto_DirectMessagePayload_DirectMessageType: uint32_t {
     tkproto_DirectMessagePayload_DirectMessageType_DEEPLINK = 0,
     tkproto_DirectMessagePayload_DirectMessageType_MICINFO = 1,
-    tkproto_DirectMessagePayload_DirectMessageType_GENERICDATA = 2
+    tkproto_DirectMessagePayload_DirectMessageType_GENERICDATA = 2,
+    tkproto_DirectMessagePayload_DirectMessageType_RENDERMETRICS = 3
 } tkproto_DirectMessagePayload_DirectMessageType;
 
 typedef enum _tkproto_DirectMessagePayload_Destination: uint32_t {
@@ -175,6 +180,13 @@ typedef enum _tkproto_AudioStatePayload_AudioStateType: uint32_t {
 } tkproto_AudioStatePayload_AudioStateType;
 
 /* Struct definitions */
+typedef struct _tkproto_StreamInfoAckPayload {
+    bool has_bandwidth;
+    uint32_t bandwidth;
+    bool has_loss;
+    double loss;
+} tkproto_StreamInfoAckPayload;
+
 typedef struct _tkproto_PauseModePayload {
     int32_t pause_mode_state;
     bool enabled;
@@ -222,6 +234,8 @@ typedef struct _tkproto_EventCode {
     pb_bytes_array_t *event_code;
     pb_bytes_array_t *name;
     pb_bytes_array_t *description;
+    bool has_error_code;
+    uint32_t error_code;
 } tkproto_EventCode;
 
 typedef struct _tkproto_BigPayload {
@@ -231,6 +245,7 @@ typedef struct _tkproto_BigPayload {
     pb_bytes_array_t *encrypted_key;
     pb_bytes_array_t *ecdh_pub_key;
     pb_bytes_array_t *ecdh_sig;
+    pb_bytes_array_t *session_id;
 } tkproto_BigPayload;
 
 typedef struct _tkproto_BangPayload {
@@ -320,6 +335,9 @@ typedef struct _tkproto_ClientMetric {
     float std_dev;
     float min_val;
     float max_val;
+    bool has_single_val;
+    float single_val;
+    pb_bytes_array_t *platform;
 } tkproto_ClientMetric;
 
 typedef struct _tkproto_ClientMetricPayload {
@@ -415,6 +433,10 @@ typedef struct _tkproto_ConnectionQualityPayload {
     double rtt;
     bool has_loss;
     uint64_t loss;
+    bool has_loss_percent;
+    double loss_percent;
+    bool has_pkt_sent;
+    uint64_t pkt_sent;
 } tkproto_ConnectionQualityPayload;
 
 typedef struct _tkproto_PlayTimeLeftPayload {
@@ -461,6 +483,8 @@ typedef struct _tkproto_ServerSettingsPayload {
     uint32_t idr_period;
     bool has_send_periodic_timestamp;
     bool send_periodic_timestamp;
+    bool has_enable_smooth_playback;
+    bool enable_smooth_playback;
 } tkproto_ServerSettingsPayload;
 
 typedef struct _tkproto_GkTracePayload {
@@ -525,6 +549,10 @@ typedef struct _tkproto_TakionProtocolRequestAckPayload {
     bool has_takion_protocol_version;
     uint32_t takion_protocol_version;
 } tkproto_TakionProtocolRequestAckPayload;
+
+typedef struct _tkproto_RenderMetrics {
+    double delay;
+} tkproto_RenderMetrics;
 
 typedef struct _tkproto_GenericDataPayload {
     uint32_t transfer_id;
@@ -794,6 +822,8 @@ typedef struct _tkproto_TakionMessage {
     tkproto_AudioStatePayload audio_state;
     bool has_pause_state;
     tkproto_PauseModePayload pause_state;
+    bool has_stream_info_ack_payload;
+    tkproto_StreamInfoAckPayload stream_info_ack_payload;
     bool has_metrics_overlay_payload;
     tkproto_MetricsOverlayPayload metrics_overlay_payload;
 } tkproto_TakionMessage;
@@ -820,8 +850,8 @@ bool tkproto_PauseModePayload_PauseModeState_valid(tkproto_PauseModePayload_Paus
 bool tkproto_LogMessage_LogLevel_valid(tkproto_LogMessage_LogLevel v);
 
 #define _tkproto_ClientMetric_Category_MIN tkproto_ClientMetric_Category_VIDEO_FRAMELIFETIME
-#define _tkproto_ClientMetric_Category_MAX tkproto_ClientMetric_Category_AUDIO_RENDER
-#define _tkproto_ClientMetric_Category_ARRAYSIZE ((tkproto_ClientMetric_Category)(tkproto_ClientMetric_Category_AUDIO_RENDER+1))
+#define _tkproto_ClientMetric_Category_MAX tkproto_ClientMetric_Category_PLATFORM
+#define _tkproto_ClientMetric_Category_ARRAYSIZE ((tkproto_ClientMetric_Category)(tkproto_ClientMetric_Category_PLATFORM+1))
 bool tkproto_ClientMetric_Category_valid(tkproto_ClientMetric_Category v);
 
 #define _tkproto_HeaderRequestPayload_HeaderType_MIN tkproto_HeaderRequestPayload_HeaderType_AUDIO
@@ -860,8 +890,8 @@ bool tkproto_DeepLinkPayload_DeepLinkType_valid(tkproto_DeepLinkPayload_DeepLink
 bool tkproto_MicInfoPayload_MicInfoType_valid(tkproto_MicInfoPayload_MicInfoType v);
 
 #define _tkproto_DirectMessagePayload_DirectMessageType_MIN tkproto_DirectMessagePayload_DirectMessageType_DEEPLINK
-#define _tkproto_DirectMessagePayload_DirectMessageType_MAX tkproto_DirectMessagePayload_DirectMessageType_GENERICDATA
-#define _tkproto_DirectMessagePayload_DirectMessageType_ARRAYSIZE ((tkproto_DirectMessagePayload_DirectMessageType)(tkproto_DirectMessagePayload_DirectMessageType_GENERICDATA+1))
+#define _tkproto_DirectMessagePayload_DirectMessageType_MAX tkproto_DirectMessagePayload_DirectMessageType_RENDERMETRICS
+#define _tkproto_DirectMessagePayload_DirectMessageType_ARRAYSIZE ((tkproto_DirectMessagePayload_DirectMessageType)(tkproto_DirectMessagePayload_DirectMessageType_RENDERMETRICS+1))
 bool tkproto_DirectMessagePayload_DirectMessageType_valid(tkproto_DirectMessagePayload_DirectMessageType v);
 
 #define _tkproto_DirectMessagePayload_Destination_MIN tkproto_DirectMessagePayload_Destination_GAIKAI_CONTROLLER
@@ -948,14 +978,17 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 
 
 
+
+
 /* Initializer values for message structs */
-#define tkproto_TakionMessage_init_default       {0, false, tkproto_BigPayload_init_default, false, tkproto_BangPayload_init_default, false, tkproto_InfoPayload_init_default, false, tkproto_PacketLossPayload_init_default, false, tkproto_CorruptFramePayload_init_default, false, tkproto_CursorPayload_init_default, false, tkproto_TimerPayload_init_default, false, tkproto_DisconnectPayload_init_default, false, tkproto_LogPayload_init_default, false, tkproto_HeaderRequestPayload_init_default, false, tkproto_DebugOption_init_default, false, tkproto_SenkushaPayload_init_default, false, tkproto_StreamInfoPayload_init_default, false, tkproto_XmbCommandPayload_init_default, false, tkproto_ConnectionQualityPayload_init_default, false, tkproto_ClientMetricPayload_init_default, false, tkproto_PlayTimeLeftPayload_init_default, false, tkproto_ServerMessagePayload_init_default, false, tkproto_FpsChangePayload_init_default, false, tkproto_ControllerConnectionPayload_init_default, false, tkproto_ClientInfoPayload_init_default, false, tkproto_VideoCapturePayload_init_default, false, tkproto_AudioCapturePayload_init_default, false, tkproto_GkTracePayload_init_default, false, tkproto_PeriodicTimestampPayload_init_default, false, tkproto_ServerSettingsPayload_init_default, false, tkproto_DirectMessagePayload_init_default, false, tkproto_MicConnectionPayload_init_default, false, tkproto_TakionProtocolRequestPayload_init_default, false, tkproto_TakionProtocolRequestAckPayload_init_default, false, tkproto_AudioStatePayload_init_default, false, tkproto_PauseModePayload_init_default, false, tkproto_MetricsOverlayPayload_init_default}
+#define tkproto_TakionMessage_init_default       {0, false, tkproto_BigPayload_init_default, false, tkproto_BangPayload_init_default, false, tkproto_InfoPayload_init_default, false, tkproto_PacketLossPayload_init_default, false, tkproto_CorruptFramePayload_init_default, false, tkproto_CursorPayload_init_default, false, tkproto_TimerPayload_init_default, false, tkproto_DisconnectPayload_init_default, false, tkproto_LogPayload_init_default, false, tkproto_HeaderRequestPayload_init_default, false, tkproto_DebugOption_init_default, false, tkproto_SenkushaPayload_init_default, false, tkproto_StreamInfoPayload_init_default, false, tkproto_XmbCommandPayload_init_default, false, tkproto_ConnectionQualityPayload_init_default, false, tkproto_ClientMetricPayload_init_default, false, tkproto_PlayTimeLeftPayload_init_default, false, tkproto_ServerMessagePayload_init_default, false, tkproto_FpsChangePayload_init_default, false, tkproto_ControllerConnectionPayload_init_default, false, tkproto_ClientInfoPayload_init_default, false, tkproto_VideoCapturePayload_init_default, false, tkproto_AudioCapturePayload_init_default, false, tkproto_GkTracePayload_init_default, false, tkproto_PeriodicTimestampPayload_init_default, false, tkproto_ServerSettingsPayload_init_default, false, tkproto_DirectMessagePayload_init_default, false, tkproto_MicConnectionPayload_init_default, false, tkproto_TakionProtocolRequestPayload_init_default, false, tkproto_TakionProtocolRequestAckPayload_init_default, false, tkproto_AudioStatePayload_init_default, false, tkproto_PauseModePayload_init_default, false, tkproto_StreamInfoAckPayload_init_default, false, tkproto_MetricsOverlayPayload_init_default}
+#define tkproto_StreamInfoAckPayload_init_default {false, 0, false, 0}
 #define tkproto_PauseModePayload_init_default    {0, 0}
 #define tkproto_LimitedMetricsOverlayPayload_init_default {false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, NULL, NULL, false, 0, false, 0, false, 0}
 #define tkproto_DeveloperMetricsOverlayPayload_init_default {NULL}
 #define tkproto_MetricsOverlayPayload_init_default {false, tkproto_LimitedMetricsOverlayPayload_init_default, false, tkproto_DeveloperMetricsOverlayPayload_init_default}
-#define tkproto_EventCode_init_default           {NULL, NULL, NULL}
-#define tkproto_BigPayload_init_default          {0, NULL, NULL, NULL, NULL, NULL}
+#define tkproto_EventCode_init_default           {NULL, NULL, NULL, false, 0}
+#define tkproto_BigPayload_init_default          {0, NULL, NULL, NULL, NULL, NULL, NULL}
 #define tkproto_BangPayload_init_default         {0, 0, 0, 0, NULL, false, tkproto_EventCode_init_default, NULL, NULL, NULL}
 #define tkproto_InfoPayload_init_default         {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 #define tkproto_CursorPayload_init_default       {0, 0, 0, 0, 0, NULL}
@@ -966,7 +999,7 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_DisconnectPayload_init_default   {NULL, false, tkproto_EventCode_init_default}
 #define tkproto_LogMessage_init_default          {0, 0, NULL, NULL, false, 0}
 #define tkproto_LogPayload_init_default          {0, NULL}
-#define tkproto_ClientMetric_init_default        {0, 0, 0, 0, 0, 0, 0, 0}
+#define tkproto_ClientMetric_init_default        {0, 0, 0, 0, 0, 0, 0, 0, false, 0, NULL}
 #define tkproto_ClientMetricPayload_init_default {0, NULL}
 #define tkproto_HeaderRequestPayload_init_default {0}
 #define tkproto_DebugOption_init_default         {0, false, tkproto_OverlayPayload_init_default, false, tkproto_BitratePayload_init_default}
@@ -976,14 +1009,14 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_AudioChannelPayload_init_default {0, NULL, false, 0, 0, NULL, false, 0}
 #define tkproto_StreamInfoPayload_init_default   {0, NULL, NULL, false, 0, false, 0, false, 0, false, 0, 0, NULL, false, 0, false, 0, false, 0}
 #define tkproto_XmbCommandPayload_init_default   {0, false, 0}
-#define tkproto_ConnectionQualityPayload_init_default {false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
+#define tkproto_ConnectionQualityPayload_init_default {false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
 #define tkproto_PlayTimeLeftPayload_init_default {false, 0, NULL}
 #define tkproto_ServerMessagePayload_init_default {NULL}
 #define tkproto_ControllerConnectionPayload_init_default {false, 0, false, 0, false, 0}
 #define tkproto_ClientInfoPayload_init_default   {NULL, false, 0, false, 0}
 #define tkproto_VideoCapturePayload_init_default {false, false, false, 0u}
 #define tkproto_AudioCapturePayload_init_default {false, false}
-#define tkproto_ServerSettingsPayload_init_default {false, 0u, false, false}
+#define tkproto_ServerSettingsPayload_init_default {false, 0u, false, false, false, false}
 #define tkproto_GkTracePayload_init_default      {0, 0, 0}
 #define tkproto_PeriodicTimestampPayload_init_default {NULL, 0}
 #define tkproto_DeepLinkPayload_init_default     {0, false, 0, false, 0, NULL, NULL, NULL, NULL, false, 0, false, 0, NULL}
@@ -992,6 +1025,7 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_MicConnectionPayload_init_default {0, 0, false, 0}
 #define tkproto_TakionProtocolRequestPayload_init_default {0, NULL}
 #define tkproto_TakionProtocolRequestAckPayload_init_default {false, 0}
+#define tkproto_RenderMetrics_init_default       {0}
 #define tkproto_GenericDataPayload_init_default  {0, 0, false, 0, NULL, false, 0, NULL, 0, NULL}
 #define tkproto_SenkushaPayload_init_default     {0, false, tkproto_SenkushaEchoCommand_init_default, false, tkproto_SenkushaMtuCommand_init_default, false, tkproto_SenkushaBandwidthCommand_init_default, false, tkproto_SenkushaClientMtuCommand_init_default}
 #define tkproto_SenkushaEchoCommand_init_default {0}
@@ -1012,13 +1046,14 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_PlayTimeLeftEvent_init_default   {NULL, 0, 0, NULL}
 #define tkproto_SetProtectionEvent_init_default  {NULL, 0, 0}
 #define tkproto_AudioStatePayload_init_default   {0, NULL}
-#define tkproto_TakionMessage_init_zero          {0, false, tkproto_BigPayload_init_zero, false, tkproto_BangPayload_init_zero, false, tkproto_InfoPayload_init_zero, false, tkproto_PacketLossPayload_init_zero, false, tkproto_CorruptFramePayload_init_zero, false, tkproto_CursorPayload_init_zero, false, tkproto_TimerPayload_init_zero, false, tkproto_DisconnectPayload_init_zero, false, tkproto_LogPayload_init_zero, false, tkproto_HeaderRequestPayload_init_zero, false, tkproto_DebugOption_init_zero, false, tkproto_SenkushaPayload_init_zero, false, tkproto_StreamInfoPayload_init_zero, false, tkproto_XmbCommandPayload_init_zero, false, tkproto_ConnectionQualityPayload_init_zero, false, tkproto_ClientMetricPayload_init_zero, false, tkproto_PlayTimeLeftPayload_init_zero, false, tkproto_ServerMessagePayload_init_zero, false, tkproto_FpsChangePayload_init_zero, false, tkproto_ControllerConnectionPayload_init_zero, false, tkproto_ClientInfoPayload_init_zero, false, tkproto_VideoCapturePayload_init_zero, false, tkproto_AudioCapturePayload_init_zero, false, tkproto_GkTracePayload_init_zero, false, tkproto_PeriodicTimestampPayload_init_zero, false, tkproto_ServerSettingsPayload_init_zero, false, tkproto_DirectMessagePayload_init_zero, false, tkproto_MicConnectionPayload_init_zero, false, tkproto_TakionProtocolRequestPayload_init_zero, false, tkproto_TakionProtocolRequestAckPayload_init_zero, false, tkproto_AudioStatePayload_init_zero, false, tkproto_PauseModePayload_init_zero, false, tkproto_MetricsOverlayPayload_init_zero}
+#define tkproto_TakionMessage_init_zero          {0, false, tkproto_BigPayload_init_zero, false, tkproto_BangPayload_init_zero, false, tkproto_InfoPayload_init_zero, false, tkproto_PacketLossPayload_init_zero, false, tkproto_CorruptFramePayload_init_zero, false, tkproto_CursorPayload_init_zero, false, tkproto_TimerPayload_init_zero, false, tkproto_DisconnectPayload_init_zero, false, tkproto_LogPayload_init_zero, false, tkproto_HeaderRequestPayload_init_zero, false, tkproto_DebugOption_init_zero, false, tkproto_SenkushaPayload_init_zero, false, tkproto_StreamInfoPayload_init_zero, false, tkproto_XmbCommandPayload_init_zero, false, tkproto_ConnectionQualityPayload_init_zero, false, tkproto_ClientMetricPayload_init_zero, false, tkproto_PlayTimeLeftPayload_init_zero, false, tkproto_ServerMessagePayload_init_zero, false, tkproto_FpsChangePayload_init_zero, false, tkproto_ControllerConnectionPayload_init_zero, false, tkproto_ClientInfoPayload_init_zero, false, tkproto_VideoCapturePayload_init_zero, false, tkproto_AudioCapturePayload_init_zero, false, tkproto_GkTracePayload_init_zero, false, tkproto_PeriodicTimestampPayload_init_zero, false, tkproto_ServerSettingsPayload_init_zero, false, tkproto_DirectMessagePayload_init_zero, false, tkproto_MicConnectionPayload_init_zero, false, tkproto_TakionProtocolRequestPayload_init_zero, false, tkproto_TakionProtocolRequestAckPayload_init_zero, false, tkproto_AudioStatePayload_init_zero, false, tkproto_PauseModePayload_init_zero, false, tkproto_StreamInfoAckPayload_init_zero, false, tkproto_MetricsOverlayPayload_init_zero}
+#define tkproto_StreamInfoAckPayload_init_zero   {false, 0, false, 0}
 #define tkproto_PauseModePayload_init_zero       {0, 0}
 #define tkproto_LimitedMetricsOverlayPayload_init_zero {false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, NULL, NULL, false, 0, false, 0, false, 0}
 #define tkproto_DeveloperMetricsOverlayPayload_init_zero {NULL}
 #define tkproto_MetricsOverlayPayload_init_zero  {false, tkproto_LimitedMetricsOverlayPayload_init_zero, false, tkproto_DeveloperMetricsOverlayPayload_init_zero}
-#define tkproto_EventCode_init_zero              {NULL, NULL, NULL}
-#define tkproto_BigPayload_init_zero             {0, NULL, NULL, NULL, NULL, NULL}
+#define tkproto_EventCode_init_zero              {NULL, NULL, NULL, false, 0}
+#define tkproto_BigPayload_init_zero             {0, NULL, NULL, NULL, NULL, NULL, NULL}
 #define tkproto_BangPayload_init_zero            {0, 0, 0, 0, NULL, false, tkproto_EventCode_init_zero, NULL, NULL, NULL}
 #define tkproto_InfoPayload_init_zero            {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 #define tkproto_CursorPayload_init_zero          {0, 0, 0, 0, 0, NULL}
@@ -1029,7 +1064,7 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_DisconnectPayload_init_zero      {NULL, false, tkproto_EventCode_init_zero}
 #define tkproto_LogMessage_init_zero             {0, 0, NULL, NULL, false, 0}
 #define tkproto_LogPayload_init_zero             {0, NULL}
-#define tkproto_ClientMetric_init_zero           {0, 0, 0, 0, 0, 0, 0, 0}
+#define tkproto_ClientMetric_init_zero           {0, 0, 0, 0, 0, 0, 0, 0, false, 0, NULL}
 #define tkproto_ClientMetricPayload_init_zero    {0, NULL}
 #define tkproto_HeaderRequestPayload_init_zero   {0}
 #define tkproto_DebugOption_init_zero            {0, false, tkproto_OverlayPayload_init_zero, false, tkproto_BitratePayload_init_zero}
@@ -1039,14 +1074,14 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_AudioChannelPayload_init_zero    {0, NULL, false, 0, 0, NULL, false, 0}
 #define tkproto_StreamInfoPayload_init_zero      {0, NULL, NULL, false, 0, false, 0, false, 0, false, 0, 0, NULL, false, 0, false, 0, false, 0}
 #define tkproto_XmbCommandPayload_init_zero      {0, false, 0}
-#define tkproto_ConnectionQualityPayload_init_zero {false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
+#define tkproto_ConnectionQualityPayload_init_zero {false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0, false, 0}
 #define tkproto_PlayTimeLeftPayload_init_zero    {false, 0, NULL}
 #define tkproto_ServerMessagePayload_init_zero   {NULL}
 #define tkproto_ControllerConnectionPayload_init_zero {false, 0, false, 0, false, 0}
 #define tkproto_ClientInfoPayload_init_zero      {NULL, false, 0, false, 0}
 #define tkproto_VideoCapturePayload_init_zero    {false, 0, false, 0}
 #define tkproto_AudioCapturePayload_init_zero    {false, 0}
-#define tkproto_ServerSettingsPayload_init_zero  {false, 0, false, 0}
+#define tkproto_ServerSettingsPayload_init_zero  {false, 0, false, 0, false, 0}
 #define tkproto_GkTracePayload_init_zero         {0, 0, 0}
 #define tkproto_PeriodicTimestampPayload_init_zero {NULL, 0}
 #define tkproto_DeepLinkPayload_init_zero        {0, false, 0, false, 0, NULL, NULL, NULL, NULL, false, 0, false, 0, NULL}
@@ -1055,6 +1090,7 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_MicConnectionPayload_init_zero   {0, 0, false, 0}
 #define tkproto_TakionProtocolRequestPayload_init_zero {0, NULL}
 #define tkproto_TakionProtocolRequestAckPayload_init_zero {false, 0}
+#define tkproto_RenderMetrics_init_zero          {0}
 #define tkproto_GenericDataPayload_init_zero     {0, 0, false, 0, NULL, false, 0, NULL, 0, NULL}
 #define tkproto_SenkushaPayload_init_zero        {0, false, tkproto_SenkushaEchoCommand_init_zero, false, tkproto_SenkushaMtuCommand_init_zero, false, tkproto_SenkushaBandwidthCommand_init_zero, false, tkproto_SenkushaClientMtuCommand_init_zero}
 #define tkproto_SenkushaEchoCommand_init_zero    {0}
@@ -1077,6 +1113,8 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_AudioStatePayload_init_zero      {0, NULL}
 
 /* Field tags (for use in manual encoding/decoding) */
+#define tkproto_StreamInfoAckPayload_bandwidth_tag 1
+#define tkproto_StreamInfoAckPayload_loss_tag    2
 #define tkproto_PauseModePayload_pause_mode_state_tag 1
 #define tkproto_PauseModePayload_enabled_tag     2
 #define tkproto_LimitedMetricsOverlayPayload_available_downstream_bandwidth_kbps_tag 1
@@ -1098,12 +1136,14 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_EventCode_event_code_tag         1
 #define tkproto_EventCode_name_tag               2
 #define tkproto_EventCode_description_tag        3
+#define tkproto_EventCode_error_code_tag         4
 #define tkproto_BigPayload_client_version_tag    1
 #define tkproto_BigPayload_session_key_tag       2
 #define tkproto_BigPayload_launch_spec_tag       3
 #define tkproto_BigPayload_encrypted_key_tag     4
 #define tkproto_BigPayload_ecdh_pub_key_tag      5
 #define tkproto_BigPayload_ecdh_sig_tag          6
+#define tkproto_BigPayload_session_id_tag        7
 #define tkproto_BangPayload_server_version_tag   1
 #define tkproto_BangPayload_token_tag            2
 #define tkproto_BangPayload_encrypted_key_accepted_tag 3
@@ -1156,6 +1196,8 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_ClientMetric_std_dev_tag         7
 #define tkproto_ClientMetric_min_val_tag         8
 #define tkproto_ClientMetric_max_val_tag         9
+#define tkproto_ClientMetric_single_val_tag      10
+#define tkproto_ClientMetric_platform_tag        11
 #define tkproto_ClientMetricPayload_messages_tag 1
 #define tkproto_HeaderRequestPayload_type_tag    1
 #define tkproto_OverlayPayload_enable_tag        1
@@ -1193,6 +1235,8 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_ConnectionQualityPayload_disable_upstream_audio_tag 4
 #define tkproto_ConnectionQualityPayload_rtt_tag 5
 #define tkproto_ConnectionQualityPayload_loss_tag 6
+#define tkproto_ConnectionQualityPayload_loss_percent_tag 7
+#define tkproto_ConnectionQualityPayload_pkt_sent_tag 8
 #define tkproto_PlayTimeLeftPayload_time_left_tag 1
 #define tkproto_PlayTimeLeftPayload_reason_tag   2
 #define tkproto_ServerMessagePayload_payload_tag 1
@@ -1207,6 +1251,7 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_AudioCapturePayload_server_side_tag 1
 #define tkproto_ServerSettingsPayload_idr_period_tag 1
 #define tkproto_ServerSettingsPayload_send_periodic_timestamp_tag 2
+#define tkproto_ServerSettingsPayload_enable_smooth_playback_tag 3
 #define tkproto_GkTracePayload_seq_no_tag        1
 #define tkproto_GkTracePayload_gcm_tag_tag       2
 #define tkproto_GkTracePayload_key_pos_tag       3
@@ -1235,6 +1280,7 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_MicConnectionPayload_result_tag  3
 #define tkproto_TakionProtocolRequestPayload_supported_takion_versions_tag 1
 #define tkproto_TakionProtocolRequestAckPayload_takion_protocol_version_tag 1
+#define tkproto_RenderMetrics_delay_tag          1
 #define tkproto_GenericDataPayload_transfer_id_tag 1
 #define tkproto_GenericDataPayload_type_tag      2
 #define tkproto_GenericDataPayload_data_size_tag 3
@@ -1366,6 +1412,7 @@ bool tkproto_AudioStatePayload_AudioStateType_valid(tkproto_AudioStatePayload_Au
 #define tkproto_TakionMessage_takion_protocol_request_ack_tag 32
 #define tkproto_TakionMessage_audio_state_tag    33
 #define tkproto_TakionMessage_pause_state_tag    34
+#define tkproto_TakionMessage_stream_info_ack_payload_tag 35
 #define tkproto_TakionMessage_metrics_overlay_payload_tag 36
 
 /* Struct field encoding specification for nanopb */
@@ -1403,6 +1450,7 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  takion_protocol_request,  31) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  takion_protocol_request_ack,  32) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  audio_state,      33) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  pause_state,      34) \
+X(a, STATIC,   OPTIONAL, MESSAGE,  stream_info_ack_payload,  35) \
 X(a, STATIC,   OPTIONAL, MESSAGE,  metrics_overlay_payload,  36)
 #define tkproto_TakionMessage_CALLBACK NULL
 #define tkproto_TakionMessage_DEFAULT NULL
@@ -1438,7 +1486,14 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  metrics_overlay_payload,  36)
 #define tkproto_TakionMessage_takion_protocol_request_ack_MSGTYPE tkproto_TakionProtocolRequestAckPayload
 #define tkproto_TakionMessage_audio_state_MSGTYPE tkproto_AudioStatePayload
 #define tkproto_TakionMessage_pause_state_MSGTYPE tkproto_PauseModePayload
+#define tkproto_TakionMessage_stream_info_ack_payload_MSGTYPE tkproto_StreamInfoAckPayload
 #define tkproto_TakionMessage_metrics_overlay_payload_MSGTYPE tkproto_MetricsOverlayPayload
+
+#define tkproto_StreamInfoAckPayload_FIELDLIST(X, a) \
+X(a, STATIC,   OPTIONAL, UINT32,   bandwidth,         1) \
+X(a, STATIC,   OPTIONAL, DOUBLE,   loss,              2)
+#define tkproto_StreamInfoAckPayload_CALLBACK NULL
+#define tkproto_StreamInfoAckPayload_DEFAULT NULL
 
 #define tkproto_PauseModePayload_FIELDLIST(X, a) \
 X(a, STATIC,   REQUIRED, INT32,    pause_mode_state,   1) \
@@ -1479,7 +1534,8 @@ X(a, STATIC,   OPTIONAL, MESSAGE,  developer_metrics_overlay_payload,   2)
 #define tkproto_EventCode_FIELDLIST(X, a) \
 X(a, POINTER,  REQUIRED, BYTES,    event_code,        1) \
 X(a, POINTER,  OPTIONAL, BYTES,    name,              2) \
-X(a, POINTER,  OPTIONAL, BYTES,    description,       3)
+X(a, POINTER,  OPTIONAL, BYTES,    description,       3) \
+X(a, STATIC,   OPTIONAL, UINT32,   error_code,        4)
 #define tkproto_EventCode_CALLBACK NULL
 #define tkproto_EventCode_DEFAULT NULL
 
@@ -1489,7 +1545,8 @@ X(a, POINTER,  REQUIRED, BYTES,    session_key,       2) \
 X(a, POINTER,  REQUIRED, BYTES,    launch_spec,       3) \
 X(a, POINTER,  REQUIRED, BYTES,    encrypted_key,     4) \
 X(a, POINTER,  OPTIONAL, BYTES,    ecdh_pub_key,      5) \
-X(a, POINTER,  OPTIONAL, BYTES,    ecdh_sig,          6)
+X(a, POINTER,  OPTIONAL, BYTES,    ecdh_sig,          6) \
+X(a, POINTER,  OPTIONAL, BYTES,    session_id,        7)
 #define tkproto_BigPayload_CALLBACK NULL
 #define tkproto_BigPayload_DEFAULT NULL
 
@@ -1588,7 +1645,9 @@ X(a, STATIC,   REQUIRED, INT32,    count,             5) \
 X(a, STATIC,   REQUIRED, FLOAT,    average,           6) \
 X(a, STATIC,   REQUIRED, FLOAT,    std_dev,           7) \
 X(a, STATIC,   REQUIRED, FLOAT,    min_val,           8) \
-X(a, STATIC,   REQUIRED, FLOAT,    max_val,           9)
+X(a, STATIC,   REQUIRED, FLOAT,    max_val,           9) \
+X(a, STATIC,   OPTIONAL, FLOAT,    single_val,       10) \
+X(a, POINTER,  OPTIONAL, BYTES,    platform,         11)
 #define tkproto_ClientMetric_CALLBACK NULL
 #define tkproto_ClientMetric_DEFAULT NULL
 
@@ -1670,7 +1729,9 @@ X(a, STATIC,   OPTIONAL, UINT32,   upstream_bitrate,   2) \
 X(a, STATIC,   OPTIONAL, FLOAT,    upstream_loss,     3) \
 X(a, STATIC,   OPTIONAL, BOOL,     disable_upstream_audio,   4) \
 X(a, STATIC,   OPTIONAL, DOUBLE,   rtt,               5) \
-X(a, STATIC,   OPTIONAL, UINT64,   loss,              6)
+X(a, STATIC,   OPTIONAL, UINT64,   loss,              6) \
+X(a, STATIC,   OPTIONAL, DOUBLE,   loss_percent,      7) \
+X(a, STATIC,   OPTIONAL, UINT64,   pkt_sent,          8)
 #define tkproto_ConnectionQualityPayload_CALLBACK NULL
 #define tkproto_ConnectionQualityPayload_DEFAULT NULL
 
@@ -1712,9 +1773,10 @@ X(a, STATIC,   OPTIONAL, BOOL,     server_side,       1)
 
 #define tkproto_ServerSettingsPayload_FIELDLIST(X, a) \
 X(a, STATIC,   OPTIONAL, UINT32,   idr_period,        1) \
-X(a, STATIC,   OPTIONAL, BOOL,     send_periodic_timestamp,   2)
+X(a, STATIC,   OPTIONAL, BOOL,     send_periodic_timestamp,   2) \
+X(a, STATIC,   OPTIONAL, BOOL,     enable_smooth_playback,   3)
 #define tkproto_ServerSettingsPayload_CALLBACK NULL
-#define tkproto_ServerSettingsPayload_DEFAULT (const pb_byte_t*)"\x08\x00\x10\x00\x00"
+#define tkproto_ServerSettingsPayload_DEFAULT (const pb_byte_t*)"\x08\x00\x10\x00\x18\x00\x00"
 
 #define tkproto_GkTracePayload_FIELDLIST(X, a) \
 X(a, STATIC,   REQUIRED, UINT32,   seq_no,            1) \
@@ -1775,6 +1837,11 @@ X(a, POINTER,  REPEATED, UINT32,   supported_takion_versions,   1)
 X(a, STATIC,   OPTIONAL, UINT32,   takion_protocol_version,   1)
 #define tkproto_TakionProtocolRequestAckPayload_CALLBACK NULL
 #define tkproto_TakionProtocolRequestAckPayload_DEFAULT NULL
+
+#define tkproto_RenderMetrics_FIELDLIST(X, a) \
+X(a, STATIC,   REQUIRED, DOUBLE,   delay,             1)
+#define tkproto_RenderMetrics_CALLBACK NULL
+#define tkproto_RenderMetrics_DEFAULT NULL
 
 #define tkproto_GenericDataPayload_FIELDLIST(X, a) \
 X(a, STATIC,   REQUIRED, UINT32,   transfer_id,       1) \
@@ -1965,6 +2032,7 @@ X(a, POINTER,  OPTIONAL, BYTES,    audio_state_data,   2)
 #define tkproto_AudioStatePayload_DEFAULT NULL
 
 extern const pb_msgdesc_t tkproto_TakionMessage_msg;
+extern const pb_msgdesc_t tkproto_StreamInfoAckPayload_msg;
 extern const pb_msgdesc_t tkproto_PauseModePayload_msg;
 extern const pb_msgdesc_t tkproto_LimitedMetricsOverlayPayload_msg;
 extern const pb_msgdesc_t tkproto_DeveloperMetricsOverlayPayload_msg;
@@ -2007,6 +2075,7 @@ extern const pb_msgdesc_t tkproto_DirectMessagePayload_msg;
 extern const pb_msgdesc_t tkproto_MicConnectionPayload_msg;
 extern const pb_msgdesc_t tkproto_TakionProtocolRequestPayload_msg;
 extern const pb_msgdesc_t tkproto_TakionProtocolRequestAckPayload_msg;
+extern const pb_msgdesc_t tkproto_RenderMetrics_msg;
 extern const pb_msgdesc_t tkproto_GenericDataPayload_msg;
 extern const pb_msgdesc_t tkproto_SenkushaPayload_msg;
 extern const pb_msgdesc_t tkproto_SenkushaEchoCommand_msg;
@@ -2030,6 +2099,7 @@ extern const pb_msgdesc_t tkproto_AudioStatePayload_msg;
 
 /* Defines for backwards compatibility with code written before nanopb-0.4.0 */
 #define tkproto_TakionMessage_fields &tkproto_TakionMessage_msg
+#define tkproto_StreamInfoAckPayload_fields &tkproto_StreamInfoAckPayload_msg
 #define tkproto_PauseModePayload_fields &tkproto_PauseModePayload_msg
 #define tkproto_LimitedMetricsOverlayPayload_fields &tkproto_LimitedMetricsOverlayPayload_msg
 #define tkproto_DeveloperMetricsOverlayPayload_fields &tkproto_DeveloperMetricsOverlayPayload_msg
@@ -2072,6 +2142,7 @@ extern const pb_msgdesc_t tkproto_AudioStatePayload_msg;
 #define tkproto_MicConnectionPayload_fields &tkproto_MicConnectionPayload_msg
 #define tkproto_TakionProtocolRequestPayload_fields &tkproto_TakionProtocolRequestPayload_msg
 #define tkproto_TakionProtocolRequestAckPayload_fields &tkproto_TakionProtocolRequestAckPayload_msg
+#define tkproto_RenderMetrics_fields &tkproto_RenderMetrics_msg
 #define tkproto_GenericDataPayload_fields &tkproto_GenericDataPayload_msg
 #define tkproto_SenkushaPayload_fields &tkproto_SenkushaPayload_msg
 #define tkproto_SenkushaEchoCommand_fields &tkproto_SenkushaEchoCommand_msg
@@ -2105,6 +2176,7 @@ extern const pb_msgdesc_t tkproto_AudioStatePayload_msg;
 /* tkproto_DisconnectPayload_size depends on runtime parameters */
 /* tkproto_LogMessage_size depends on runtime parameters */
 /* tkproto_LogPayload_size depends on runtime parameters */
+/* tkproto_ClientMetric_size depends on runtime parameters */
 /* tkproto_ClientMetricPayload_size depends on runtime parameters */
 /* tkproto_ResolutionPayload_size depends on runtime parameters */
 /* tkproto_AudioChannelPayload_size depends on runtime parameters */
@@ -2133,8 +2205,7 @@ extern const pb_msgdesc_t tkproto_AudioStatePayload_msg;
 #define tkproto_AudioCapturePayload_size         2
 #define tkproto_BitratePayload_size              7
 #define tkproto_CcVideoFrameMetricsPayload_size  93
-#define tkproto_ClientMetric_size                64
-#define tkproto_ConnectionQualityPayload_size    39
+#define tkproto_ConnectionQualityPayload_size    59
 #define tkproto_ControllerConnectionPayload_size 24
 #define tkproto_CorruptFramePayload_size         12
 #define tkproto_DebugOption_size                 43
@@ -2147,13 +2218,15 @@ extern const pb_msgdesc_t tkproto_AudioStatePayload_msg;
 #define tkproto_OverlayPayload_size              21
 #define tkproto_PacketLossPayload_size           18
 #define tkproto_PauseModePayload_size            13
+#define tkproto_RenderMetrics_size               9
 #define tkproto_RttPayload_size                  19
 #define tkproto_SenkushaBandwidthCommand_size    53
 #define tkproto_SenkushaClientMtuCommand_size    20
 #define tkproto_SenkushaEchoCommand_size         2
 #define tkproto_SenkushaMtuCommand_size          36
 #define tkproto_SenkushaPayload_size             130
-#define tkproto_ServerSettingsPayload_size       8
+#define tkproto_ServerSettingsPayload_size       10
+#define tkproto_StreamInfoAckPayload_size        15
 #define tkproto_TakionProtocolRequestAckPayload_size 6
 #define tkproto_TimerPayload_size                12
 #define tkproto_VideoCapturePayload_size         8

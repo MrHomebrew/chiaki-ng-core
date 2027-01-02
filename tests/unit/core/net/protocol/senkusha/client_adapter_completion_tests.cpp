@@ -71,6 +71,48 @@ TEST_F(SenkushaClientCompletion, ReturnsTheRouteAndTheResultOnce) {
   EXPECT_EQ(harness.state().close_count, 0U);
 }
 
+TEST_F(SenkushaClientCompletion, MeasuresAConsolesVersion7TestFrames) {
+  ClientConfig config;
+  config.policy.probe.count = 1;
+  senkusha::BandwidthPolicy bandwidth;
+  bandwidth.target_kbps = 15000;
+  bandwidth.duration = std::chrono::milliseconds{1000};
+  bandwidth.maximum_rounds = 2;
+  config.policy.bandwidth = bandwidth;
+  auto subject = client(harness, std::move(config));
+  ASSERT_NO_FATAL_FAILURE(reach_final_outbound_mtu_command(*subject, harness));
+  queue_reliable_ack(harness.state(), last_sequence(harness));
+  ASSERT_TRUE(subject->pump_once());
+  ASSERT_EQ(subject->snapshot().state, State::measuring_bandwidth);
+
+  auto peer_channel = peer(0xa1b2c3d7);
+  const auto round = [&](std::uint32_t id) {
+    for (std::uint16_t frame = 1; frame <= 10; ++frame) {
+      harness.clock.now_us += 10'000;
+      harness.state().incoming.push_back(inbound_video_response(frame));
+      ASSERT_TRUE(subject->pump_once());
+    }
+    takion::SenkushaBandwidthCommand report;
+    report.id = id;
+    report.time = 1000;
+    report.total_sent = 10;
+    queue_reliable_control(harness.state(), peer_channel,
+                           takion::Senkusha{report}, 7, 8);
+    ASSERT_TRUE(subject->pump_once());
+  };
+  ASSERT_NO_FATAL_FAILURE(round(1));
+  ASSERT_EQ(subject->snapshot().state, State::measuring_bandwidth);
+  ASSERT_NO_FATAL_FAILURE(round(2));
+
+  const auto snapshot = subject->snapshot();
+  ASSERT_EQ(snapshot.state, State::completed);
+  ASSERT_TRUE(snapshot.result);
+  ASSERT_TRUE(snapshot.result->bandwidth);
+  EXPECT_GT(snapshot.result->bandwidth->kbps, 0U);
+  EXPECT_EQ(snapshot.result->bandwidth->loss, 0.0);
+  EXPECT_EQ(snapshot.result->bandwidth->requested_kbps, 15000U);
+}
+
 TEST_F(SenkushaClientCompletion, ClosesOnceUnderTheClosePolicy) {
   auto subject =
       single_probe_client(harness, TransportHandoffPolicy::close_after_use);

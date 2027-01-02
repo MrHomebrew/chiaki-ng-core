@@ -11,7 +11,7 @@ if(NOT DEFINED LIBCHIAKING_CRYPTO_OPENSSL)
     endif()
 endif()
 option(LIBCHIAKING_CRYPTO_OPENSSL
-    "Build the OpenSSL crypto backend (default: ON when OpenSSL is found)"
+    "Build the OpenSSL crypto backend, which needs OpenSSL 3.0 or newer (default: ON when OpenSSL is found)"
     ${libchiaking_openssl_default})
 
 if(LIBCHIAKING_CRYPTO_OPENSSL AND LIBCHIAKING_CRYPTO_BORINGSSL)
@@ -20,7 +20,14 @@ if(LIBCHIAKING_CRYPTO_OPENSSL AND LIBCHIAKING_CRYPTO_BORINGSSL)
 endif()
 
 if(LIBCHIAKING_CRYPTO_OPENSSL)
-    find_package(OpenSSL REQUIRED)
+    find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+    # The backend uses OpenSSL 3's EVP_MAC and OSSL_PARAM, so an older OpenSSL would only fail later, at compile time
+    if(OPENSSL_VERSION VERSION_LESS 3.0)
+        message(FATAL_ERROR
+            "libchiaking's OpenSSL crypto backend needs OpenSSL 3.0 or newer, but found ${OPENSSL_VERSION} "
+            "(${OPENSSL_CRYPTO_LIBRARY}). Install OpenSSL 3 and point OPENSSL_ROOT_DIR at it, "
+            "or build with -DLIBCHIAKING_CRYPTO_OPENSSL=OFF and another crypto backend.")
+    endif()
 
     add_library(libchiaking_crypto_openssl STATIC
         src/platform/crypto/evp/primitives.cpp

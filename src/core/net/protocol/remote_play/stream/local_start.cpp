@@ -4,6 +4,8 @@
 #include "src/core/net/protocol/remote_play/stream/local_prepare.hpp"
 #include "src/core/net/protocol/remote_play/video_presets.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <memory>
 #include <span>
 #include <utility>
@@ -65,6 +67,74 @@ auto LocalStart::select_active_control_profile(
   return profile;
 }
 
+auto LocalStart::declared_bandwidth_kbps(RegistrationTarget target,
+                                         const LaunchSpecVideo& video) noexcept
+    -> std::optional<std::uint32_t> {
+  const auto version = RpVersion::of(target);
+  if (!version || !version->ps5() || video.bitrate_kbps == 0)
+    return std::nullopt;
+  // The encoder stops after its first frame when the declared bandwidth is
+  // too high for the frame rate. The P5M-mac project measured 60 fps working
+  // at 250 Mbps and stopping at 275, and 30 fps working at 120 and stopping at
+  // 150
+  constexpr std::uint32_t at_30_fps = 120'000;
+  constexpr std::uint32_t above_30_fps = 250'000;
+  const auto ceiling = video.max_fps <= 30 ? at_30_fps : above_30_fps;
+  return std::min(video.bitrate_kbps, ceiling);
+}
+
+auto LocalStart::bandwidth_test(RegistrationTarget target,
+                                const LaunchSpecVideo& video) noexcept
+    -> std::optional<senkusha::BandwidthPolicy> {
+  const auto version = RpVersion::of(target);
+  if (!version || !version->ps5() || video.bitrate_kbps == 0)
+    return std::nullopt;
+  // A console's test sender tops out near 57 Mbps, so a faster round only
+  // overstates the link
+  constexpr std::uint32_t ceiling_kbps = 50'000;
+  senkusha::BandwidthPolicy policy;
+  policy.target_kbps = std::max(std::min(video.bitrate_kbps, ceiling_kbps),
+                                policy.preliminary_kbps);
+  policy.fps = video.max_fps != 0 ? video.max_fps : policy.fps;
+  policy.report_received_rate = true;
+  policy.confirm_shortfall = true;
+  // The test delays the picture, so it runs one short main round, about 3
+  // seconds in all, and one more at the same rate only on a link that falls
+  // short or loses packets, and only when the whole test stays within 6.5
+  // seconds. A PS5 waited 15 seconds of calibration without closing ctrl
+  policy.preliminary_duration = std::chrono::milliseconds{500};
+  policy.duration = std::chrono::milliseconds{2000};
+  policy.reply_grace = std::chrono::milliseconds{500};
+  policy.retry_delay = std::chrono::milliseconds{250};
+  policy.time_budget = std::chrono::milliseconds{6500};
+  policy.maximum_rounds = 3;
+  return policy;
+}
+
+auto LocalStart::fitted_bitrate_kbps(
+    std::uint32_t requested_kbps,
+    const std::optional<senkusha::BandwidthMeasurement>& measured) noexcept
+    -> std::uint32_t {
+  if (!measured || measured->kbps == 0) return requested_kbps;
+  // Against the rate the test set out to check, so a round stepped down
+  // after loss still counts as a shortfall
+  const auto tested = measured->target_kbps != 0 ? measured->target_kbps
+                                                 : measured->requested_kbps;
+  if (tested == 0) return requested_kbps;
+  // A console sends a little less than asked, about 96% at 50 Mbps, so only
+  // a clear shortfall lowers the bitrate
+  const auto delivered = static_cast<std::uint64_t>(measured->kbps) * 4;
+  const auto asked = static_cast<std::uint64_t>(tested) * 3;
+  if (delivered >= asked) return requested_kbps;
+  // The bitrate is a ceiling the stream averages well below, so the measured
+  // rate needs no margin. A dip during the short round should not hold the
+  // whole stream at a crawl; below this the console's own rate control takes
+  // over
+  constexpr std::uint32_t floor_kbps = 5'000;
+  return std::max(std::min(requested_kbps, measured->kbps),
+                  std::min(requested_kbps, floor_kbps));
+}
+
 auto LocalStart::start_active(EstablishedRoute route,
                               const LocalActiveInputs& inputs)
     -> Expected<std::unique_ptr<ActiveSession>, LocalActiveStartError> {
@@ -76,6 +146,18 @@ auto LocalStart::start_active(EstablishedRoute route,
   control_profile->hevc = inputs.codec != VideoCodec::h264;
   control_profile->enable_idr_on_fec_failure = inputs.enable_idr_on_fec_failure;
   control_profile->pad_count = inputs.pad_count;
+  auto video = inputs.video;
+  video.bitrate_kbps =
+      fitted_bitrate_kbps(video.bitrate_kbps, route.calibration.bandwidth);
+  control_profile->started_bitrate_kbps = video.bitrate_kbps;
+  control_profile->declared_bandwidth_kbps =
+      declared_bandwidth_kbps(inputs.console.target, video);
+  if (const auto& measured = route.calibration.bandwidth) {
+    control_profile->measured_bandwidth_kbps = measured->kbps;
+    control_profile->measured_loss = measured->loss;
+    control_profile->measured_rounds = measured->main_rounds;
+    control_profile->measured_repeat_skipped = measured->repeat_skipped;
+  }
   ActiveControlProfile::apply_session_tuning(*control_profile, inputs.tuning);
   control_profile->bang_session_key =
       inputs.session_id.synthesized() ? BangSessionKeyPolicy::report_mismatch
@@ -97,7 +179,7 @@ auto LocalStart::start_active(EstablishedRoute route,
       inputs.random,
       inputs.console,
       inputs.codec,
-      inputs.video,
+      video,
       route.calibration,
       inputs.session_id,
       inputs.nonce,
@@ -420,6 +502,10 @@ auto LocalStart::start_calibration(RouteCandidate route,
 
   inputs.senkusha_config.profile.handoff =
       senkusha::TransportHandoffPolicy::return_route;
+  if (!inputs.senkusha_config.policy.bandwidth &&
+      inputs.pipeline.tuning.test_bandwidth)
+    inputs.senkusha_config.policy.bandwidth =
+        bandwidth_test(inputs.pipeline.console.target, inputs.pipeline.video);
   if (inputs.pipeline.retained_route_fallback)
     inputs.senkusha_config.failure_handoff =
         senkusha::TransportHandoffPolicy::return_route;

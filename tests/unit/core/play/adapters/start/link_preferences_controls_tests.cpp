@@ -39,6 +39,7 @@ class LinkControls : public ::testing::Test {
                                        .disable_video = true,
                                        .protocol_version = 12,
                                        .negotiate_protocol_version = true,
+                                       .test_bandwidth = false,
                                        .packet_loss_max = 0.25,
                                        .keyframe_on_lost_frame = false})
             .value();
@@ -58,6 +59,7 @@ TEST_F(LinkControls, DefaultOnAConsole) {
   EXPECT_EQ(defaults.console.tuning.requested_audio_channels, 0u);
   EXPECT_EQ(defaults.console.tuning.takion_version_override, 0u);
   EXPECT_FALSE(defaults.console.tuning.negotiate_takion_version);
+  EXPECT_TRUE(defaults.console.tuning.test_bandwidth);
   EXPECT_EQ(defaults.console.tuning.packet_loss_max, 0.05);
   EXPECT_EQ(defaults.console.tuning.source_tap, nullptr);
   EXPECT_FALSE(defaults.port_guessing.forced());
@@ -125,6 +127,7 @@ TEST_F(LinkControls, ResolveEveryPreferenceForAPs5) {
   EXPECT_TRUE(ps5.console.tuning.disable_video);
   EXPECT_EQ(ps5.console.tuning.takion_version_override, 12u);
   EXPECT_TRUE(ps5.console.tuning.negotiate_takion_version);
+  EXPECT_FALSE(ps5.console.tuning.test_bandwidth);
   EXPECT_EQ(ps5.console.tuning.packet_loss_max, 0.25);
   EXPECT_EQ(ps5.console.tuning.requested_audio_channels, 6u);
   EXPECT_TRUE(ps5.port_guessing.forced());

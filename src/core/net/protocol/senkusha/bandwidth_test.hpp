@@ -197,11 +197,35 @@ class BandwidthTest {
   ///
   /// @param measurement The round's measurement with a known sent count.
   /// @param now_us The current time.
-  /// @return Finished with the requested rate when loss is acceptable; a
-  ///     Wait until the next round otherwise; Finished with the received
-  ///     rate when no lower round is allowed.
+  /// @return Finished with the requested rate, or with the received one when
+  ///     the policy says so, when loss is acceptable; a Wait until the next
+  ///     round otherwise; Finished with the received rate when no lower round
+  ///     is allowed.
   auto settle(const BandwidthMeasurement& measurement, std::uint64_t now_us)
       -> BandwidthStep;
+  /// @brief Whether the policy confirms a shortfall instead of stepping
+  /// down.
+  ///
+  /// @return True when it reports the received rate and confirms.
+  auto confirming() const noexcept -> bool;
+  /// @brief Decides how a main round ends when the policy confirms a
+  /// shortfall, whether its reply came, came late, or never came: a round
+  /// that lost packets or delivered under three quarters of its rate runs
+  /// once more at the same rate when that fits the time budget, and the
+  /// better of the two is reported.
+  ///
+  /// @param measurement The round's measurement.
+  /// @param loss_known Whether the far end reported how many it sent.
+  /// @param now_us The current time.
+  /// @return A Wait before the repeat; Finished otherwise.
+  auto confirm(const BandwidthMeasurement& measurement, bool loss_known,
+               std::uint64_t now_us) -> BandwidthStep;
+  /// @brief Pauses before another main round.
+  ///
+  /// @param kbps The next round's rate.
+  /// @param now_us The current time.
+  /// @return A Wait until the pause ends.
+  auto rest(std::uint32_t kbps, std::uint64_t now_us) -> BandwidthStep;
 
   /// @brief The validated policy.
   BandwidthPolicy policy_;
@@ -229,6 +253,12 @@ class BandwidthTest {
   std::optional<std::uint64_t> first_packet_us_{};
   /// @brief When the current round's latest unit arrived.
   std::uint64_t last_packet_us_{};
+  /// @brief A round that fell short, kept while it is run again.
+  std::optional<BandwidthMeasurement> earlier_{};
+  /// @brief When the first round began, in monotonic microseconds.
+  std::uint64_t started_us_{};
+  /// @brief Whether a wanted repeat was skipped.
+  bool repeat_skipped_{};
 };
 
 }  // namespace libchiaking::net::protocol::senkusha

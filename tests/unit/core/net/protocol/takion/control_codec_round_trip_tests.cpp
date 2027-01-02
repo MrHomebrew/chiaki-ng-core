@@ -126,6 +126,17 @@ TEST_F(TakionControlCodecRoundTrips,
 }
 
 TEST_F(TakionControlCodecRoundTrips,
+       EncodeAnAcknowledgementDeclaringBandwidthAndLossExactly) {
+  round_trip(takion::StreamInfoAcknowledgement{250000, std::nullopt},
+             TakionCodecRig::bytes(
+                 {0x08, 0x0e, 0x9a, 0x02, 0x04, 0x08, 0x90, 0xa1, 0x0f}));
+  round_trip(takion::StreamInfoAcknowledgement{250000, 0.25},
+             TakionCodecRig::bytes({0x08, 0x0e, 0x9a, 0x02, 0x0d, 0x08, 0x90,
+                                    0xa1, 0x0f, 0x11, 0x00, 0x00, 0x00, 0x00,
+                                    0x00, 0x00, 0xd0, 0x3f}));
+}
+
+TEST_F(TakionControlCodecRoundTrips,
        EncodeCorruptFramesAndConnectionQualityExactly) {
   const auto corrupt_frame =
       round_trip(takion::CorruptFrame{258, 259},

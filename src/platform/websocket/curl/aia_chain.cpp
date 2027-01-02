@@ -110,11 +110,16 @@ auto AiaChain::issuer_url(std::span<const std::byte> certificate_der)
       continue;
     const ASN1_IA5STRING* uri =
         description->location->d.uniformResourceIdentifier;
-    const int length = ASN1_STRING_length(uri);
+#if OPENSSL_VERSION_NUMBER >= 0x40100000L
+    const std::size_t length = ASN1_STRING_get_length(uri);
+#else
+    const int signed_length = ASN1_STRING_length(uri);
+    const std::size_t length =
+        signed_length > 0 ? static_cast<std::size_t>(signed_length) : 0;
+#endif
     const unsigned char* data = ASN1_STRING_get0_data(uri);
-    if (length <= 0 || !data) continue;
-    std::string url(reinterpret_cast<const char*>(data),
-                    static_cast<std::size_t>(length));
+    if (length == 0 || !data) continue;
+    std::string url(reinterpret_cast<const char*>(data), length);
     if (url.find('\0') != std::string::npos) continue;
     return url;
   }

@@ -139,7 +139,9 @@ void SessionDiagnostics::health(
             "dropped_posts={} reorder_skipped={} reorder_dropped={} "
             "send_dropped={} lost_ranges={} unrepaired={} socket_buffer={} "
             "late_reads={} longest_read_gap_us={} fec_repaired={} "
-            "large_repaired={} large_unrepaired={} audio_lanes={}",
+            "large_repaired={} large_unrepaired={} declared_kbps={} "
+            "measured_kbps={} measured_loss={:.4f} measured_rounds={} "
+            "repeat_skipped={} audio_lanes={}",
             diagnostics::name(component()), value.video_units,
             value.assembled_video, value.rejected_packets,
             value.crypto_rejections, value.dependency_rejections,
@@ -151,6 +153,9 @@ void SessionDiagnostics::health(
             value.socket_receive_buffer, value.late_reads,
             value.longest_read_gap_us, value.video_fec_repaired,
             value.video_large_repaired, value.video_large_unrepaired,
+            value.declared_bandwidth_kbps, value.measured_bandwidth_kbps,
+            value.measured_loss, value.measured_rounds,
+            value.measured_repeat_skipped ? 1 : 0,
             audio_lanes(value.audio_lane_units)));
     if (const auto& round_trip = value.round_trip; round_trip.present)
       write(

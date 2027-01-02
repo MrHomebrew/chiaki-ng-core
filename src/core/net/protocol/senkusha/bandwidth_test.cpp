@@ -56,6 +56,8 @@ auto BandwidthTest::reply(std::uint32_t round_id, std::uint32_t total_sent,
     return begin(Phase::main, policy_.target_kbps,
                  static_cast<std::uint32_t>(policy_.duration.count()), now_us);
   }
+  if (confirming())
+    return confirm(measure(total_sent), total_sent != 0, now_us);
   if (total_sent == 0) return conclude(delivered(measure(0)));
   return settle(measure(total_sent), now_us);
 }
@@ -67,6 +69,8 @@ auto BandwidthTest::tick(std::uint64_t now_us) -> std::optional<BandwidthStep> {
   if ((phase_ != Phase::preliminary && phase_ != Phase::main) ||
       now_us < round_deadline_us_)
     return std::nullopt;
+  if (phase_ == Phase::main && confirming())
+    return confirm(measure(0), false, now_us);
   if (received_packets_ == 0) return conclude(std::nullopt);
   if (phase_ == Phase::preliminary)
     return begin(Phase::main, policy_.target_kbps,
@@ -93,6 +97,7 @@ auto BandwidthTest::begin(Phase phase, std::uint32_t kbps,
                           std::uint32_t duration_ms, std::uint64_t now_us)
     -> BandwidthStep {
   if (rounds_ >= policy_.maximum_rounds) return conclude(std::nullopt);
+  if (rounds_ == 0) started_us_ = now_us;
   ++rounds_;
   round_ = BandwidthRound{next_id_++, kbps, duration_ms, policy_.fps};
   phase_ = phase;
@@ -132,6 +137,11 @@ auto BandwidthTest::conclude(std::optional<BandwidthMeasurement> measurement)
     -> BandwidthStep {
   phase_ = Phase::finished;
   round_.reset();
+  if (measurement) {
+    measurement->target_kbps = policy_.target_kbps;
+    measurement->main_rounds = rounds_ > 0 ? rounds_ - 1 : 0;
+    measurement->repeat_skipped = repeat_skipped_;
+  }
   return bandwidth_step::Finished{measurement};
 }
 
@@ -144,9 +154,11 @@ auto BandwidthTest::delivered(const BandwidthMeasurement& measurement) noexcept
 auto BandwidthTest::settle(const BandwidthMeasurement& measurement,
                            std::uint64_t now_us) -> BandwidthStep {
   if (measurement.loss <= policy_.maximum_loss)
-    return conclude(BandwidthMeasurement{measurement.requested_kbps,
-                                         measurement.loss,
-                                         measurement.requested_kbps});
+    return conclude(policy_.report_received_rate
+                        ? delivered(measurement)
+                        : BandwidthMeasurement{measurement.requested_kbps,
+                                               measurement.loss,
+                                               measurement.requested_kbps});
   const auto stepped =
       measurement.requested_kbps > policy_.minimum_step_kbps
           ? measurement.requested_kbps - policy_.minimum_step_kbps
@@ -154,8 +166,52 @@ auto BandwidthTest::settle(const BandwidthMeasurement& measurement,
   const auto next = std::min(measurement.kbps, stepped);
   if (next < policy_.preliminary_kbps || rounds_ >= policy_.maximum_rounds)
     return conclude(delivered(measurement));
+  return rest(next, now_us);
+}
+
+auto BandwidthTest::confirming() const noexcept -> bool {
+  return policy_.report_received_rate && policy_.confirm_shortfall;
+}
+
+auto BandwidthTest::confirm(const BandwidthMeasurement& measurement,
+                            bool loss_known, std::uint64_t now_us)
+    -> BandwidthStep {
+  if (earlier_) {
+    const auto& better =
+        earlier_->kbps > measurement.kbps ? *earlier_ : measurement;
+    return conclude(delivered(better));
+  }
+  // Nothing arrived and no reply came: the far end is not sending test
+  // frames, and a repeat would only delay the stream
+  if (!loss_known && received_packets_ == 0) return conclude(std::nullopt);
+  // Without the far end's count the loss is unknown, but a round that
+  // delivered most of its rate still shows the link carries it
+  const bool clean = !loss_known || measurement.loss <= policy_.maximum_loss;
+  const bool full = static_cast<std::uint64_t>(measurement.kbps) * 4 >=
+                    static_cast<std::uint64_t>(measurement.requested_kbps) * 3;
+  if (clean && full) return conclude(delivered(measurement));
+  const auto repeat_ends_us =
+      now_us + (static_cast<std::uint64_t>(policy_.retry_delay.count()) +
+                static_cast<std::uint64_t>(policy_.duration.count()) +
+                static_cast<std::uint64_t>(policy_.reply_grace.count())) *
+                   microseconds_per_millisecond;
+  const bool in_time =
+      policy_.time_budget.count() == 0 ||
+      repeat_ends_us <= started_us_ + static_cast<std::uint64_t>(
+                                          policy_.time_budget.count()) *
+                                          microseconds_per_millisecond;
+  if (rounds_ >= policy_.maximum_rounds || !in_time) {
+    repeat_skipped_ = !in_time;
+    return conclude(delivered(measurement));
+  }
+  earlier_ = measurement;
+  return rest(measurement.requested_kbps, now_us);
+}
+
+auto BandwidthTest::rest(std::uint32_t kbps, std::uint64_t now_us)
+    -> BandwidthStep {
   phase_ = Phase::resting;
-  next_kbps_ = next;
+  next_kbps_ = kbps;
   rest_until_us_ =
       now_us + static_cast<std::uint64_t>(policy_.retry_delay.count()) *
                    microseconds_per_millisecond;

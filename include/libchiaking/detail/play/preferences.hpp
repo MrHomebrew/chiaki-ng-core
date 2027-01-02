@@ -728,6 +728,9 @@ class DeveloperTuning {
     std::optional<std::uint32_t> protocol_version{};
     /// @brief Lets the stream protocol version be negotiated with the peer.
     bool negotiate_protocol_version{};
+    /// @brief Whether a PS5 stream tests the bandwidth before it starts and
+    /// starts at a lower bitrate on a link that falls clearly short.
+    bool test_bandwidth{true};
     /// @brief Packet loss the stream tolerates, as a fraction from 0.0 to
     /// 1.0.
     double packet_loss_max{default_packet_loss_max};
@@ -840,6 +843,12 @@ class DeveloperTuning {
   /// @return `true` when the protocol version is negotiated with the peer.
   constexpr auto negotiates_protocol_version() const noexcept -> bool {
     return facts_.negotiate_protocol_version;
+  }
+  /// @brief Reports whether a PS5 stream tests the bandwidth first.
+  ///
+  /// @return `true` when the bandwidth is tested before a PS5 stream.
+  constexpr auto tests_bandwidth() const noexcept -> bool {
+    return facts_.test_bandwidth;
   }
   /// @brief Returns the tolerated packet loss as a fraction from 0.0 to 1.0.
   ///
